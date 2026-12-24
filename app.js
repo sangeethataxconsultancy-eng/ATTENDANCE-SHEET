@@ -5,6 +5,80 @@
   const COMPANY_SHORT = 'SangeethaTax';
   const STORAGE_KEY = 'timetrack_attendance_v1';
   const TOKEN_KEY = 'timetrack_auth_token_v1';
+  const LOCAL_USER_KEY = 'timetrack_local_user_v1';
+
+  const TEAM_DIRECTORY = [
+    {
+      id: 'usr_stx_sakthi',
+      name: 'Sakthi P',
+      empId: 'STX-CEO',
+      email: 'sakthi@sangeethatax.com',
+      department: 'CEO',
+      workMode: 'Work From Office',
+      avatarUrl: './avatars/sakthi.jpg',
+      waNumber: '919500001755',
+      role: 'admin'
+    },
+    {
+      id: 'usr_stx_sowmya',
+      name: 'Sowmya Shree S',
+      empId: 'STX-001',
+      email: 'sowmya@sangeethatax.com',
+      department: 'Digital Marketer, IT Developer, Customer Handler',
+      workMode: 'Work From Home',
+      avatarUrl: './avatars/sowmya.jpg',
+      waNumber: '919360190776',
+      role: 'member'
+    },
+    {
+      id: 'usr_stx_krishnapriya',
+      name: 'Krishna Priya',
+      empId: 'STX-002',
+      email: 'krishnapriya@sangeethatax.com',
+      department: 'Telesales',
+      workMode: 'Work From Office',
+      avatarUrl: './avatars/krishnapriya.jpg',
+      waNumber: '919884938823',
+      role: 'member'
+    },
+    {
+      id: 'usr_stx_santhiya',
+      name: 'Santhiya',
+      empId: 'STX-003',
+      email: 'santhiya@sangeethatax.com',
+      department: 'Telesales',
+      workMode: 'Work From Home',
+      avatarUrl: './avatars/santhiya.jpg',
+      waNumber: '919344931755',
+      role: 'member'
+    }
+  ];
+
+  function getDisplayName(user, fallbackIdentifier) {
+    const rawName = (user && (user.name || user.full_name)) || localStorage.getItem('userName') || '';
+    if (rawName && rawName.trim() && rawName.trim().toLowerCase() !== 'offline user') {
+      return rawName.trim();
+    }
+    const email = (user && user.email) || fallbackIdentifier || '';
+    if (email && email.includes('@')) return email.split('@')[0];
+    if (fallbackIdentifier && fallbackIdentifier.trim()) return fallbackIdentifier.trim();
+    return 'Team Member';
+  }
+
+  function findDirectoryUser(identifier) {
+    const q = String(identifier || '').trim().toLowerCase();
+    const qPhone = cleanPhone(q);
+    if (!q) return null;
+    for (const u of TEAM_DIRECTORY) {
+      if (u.email.toLowerCase() === q) return { ...u };
+      if (u.empId.toLowerCase() === q) return { ...u };
+      if (u.name.toLowerCase() === q) return { ...u };
+      if (qPhone.length >= 10 && cleanPhone(u.waNumber).slice(-10) === qPhone.slice(-10)) {
+        return { ...u };
+      }
+    }
+    return null;
+  }
 
   const DEFAULT_STATE = {
     theme: 'light',
@@ -209,12 +283,11 @@
   }
 
   function getUserHeader() {
-    const name = (state.settings.name || (currentUser && currentUser.name) || '').trim();
+    const rawName = (state.settings.name || (currentUser && (currentUser.name || currentUser.full_name)) || '').trim();
+    const name = (rawName && rawName.toLowerCase() !== 'offline user') ? rawName : getDisplayName(currentUser);
     const role = (state.settings.role || (currentUser && currentUser.empId) || '').trim();
     if (name && role) return `${name} (${role})`;
-    if (name) return name;
-    if (role) return role;
-    return 'Employee';
+    return name || role || 'Team Member';
   }
 
   // ===== Audio Chime =====
@@ -271,9 +344,13 @@
 
   function enterApp(user, userData, meta) {
     currentUser = user;
+    const displayName = getDisplayName(user);
+    user.name = displayName;
     if (meta) teamMeta = meta;
     state = mergeState(userData);
-    if (!state.settings.name && user.name) state.settings.name = user.name;
+    if (!state.settings.name || state.settings.name.toLowerCase() === 'offline user') {
+      state.settings.name = displayName;
+    }
     if (!state.settings.email && user.email) state.settings.email = user.email;
     if (!state.settings.waNumber && user.waNumber) state.settings.waNumber = user.waNumber;
 
@@ -283,13 +360,13 @@
     document.getElementById('appShell').style.display = 'flex';
 
     document.getElementById('sidebarTeamName').textContent = 'Consultancy Services Pvt. Ltd.';
-    document.getElementById('sidebarUserName').textContent = user.name || 'User';
+    document.getElementById('sidebarUserName').textContent = displayName;
     document.getElementById('sidebarUserRole').textContent = `${isAdmin ? 'Admin / CEO' : (user.workMode === 'Work From Home' ? 'WFH' : 'WFO')}${user.empId ? ' • ' + user.empId : ''}`;
     const avatarEl = document.getElementById('userAvatar');
     if (user.avatarUrl) {
-      avatarEl.innerHTML = `<img src="${escapeHtml(user.avatarUrl)}?v=5" alt="${escapeHtml(user.name || '')}" />`;
+      avatarEl.innerHTML = `<img src="${escapeHtml(user.avatarUrl)}?v=5" alt="${escapeHtml(displayName)}" />`;
     } else {
-      avatarEl.textContent = (user.name || 'U').trim().charAt(0).toUpperCase();
+      avatarEl.textContent = displayName.charAt(0).toUpperCase();
     }
 
     document.getElementById('passwordCard').style.display = isTeamServer ? 'block' : 'none';
@@ -321,7 +398,8 @@
     if (!allowSignup) switchAuthTab('login');
     if (!isTeamServer) {
       document.getElementById('authHintBox').innerHTML =
-        '<strong>⚠️ Offline Mode:</strong> Admin Team Tracking-ku <code>start-app.bat</code> run panni <code>http://localhost:3000</code> open pannunga.<br/>Offline mode login: <code>local</code> / <code>1234</code>';
+        '<strong>👑 SangeethaTax Attendance Login:</strong><br/>' +
+        'Phone / Email / Emp ID podu login pannalam (e.g., <code>9500001755</code>, <code>9360190776</code>, <code>9884938823</code>, <code>9344931755</code>).';
     }
   }
 
@@ -332,16 +410,30 @@
     const password = document.getElementById('loginPassword').value;
 
     if (!isTeamServer) {
-      // Graceful offline fallback
-      const raw = localStorage.getItem(STORAGE_KEY);
+      // Static / Vercel mode: resolve real team profile instead of "Offline User"
+      const matched = findDirectoryUser(identifier);
+      const fallbackUser = matched || {
+        id: 'local_' + (cleanPhone(identifier) || identifier.toLowerCase().replace(/[^a-z0-9]/g, '_')),
+        name: getDisplayName(null, identifier),
+        empId: '',
+        email: identifier.includes('@') ? identifier : '',
+        waNumber: cleanPhone(identifier).length >= 10 ? cleanPhone(identifier) : '',
+        role: 'member',
+        workMode: 'Work From Office'
+      };
+      const storeKey = `${STORAGE_KEY}_${fallbackUser.id}`;
+      const raw = localStorage.getItem(storeKey) || localStorage.getItem(STORAGE_KEY);
       const localData = raw ? JSON.parse(raw) : clone(DEFAULT_STATE);
-      enterApp({
-        id: 'offline_local',
-        name: localData.settings && localData.settings.name || 'Offline User',
-        empId: 'LOCAL',
-        email: localData.settings && localData.settings.email || identifier,
-        role: 'member'
-      }, localData, { teamName: 'Offline Mode', allowSelfSignup: false });
+      localData.settings = localData.settings || {};
+      localData.settings.name = fallbackUser.name;
+      if (fallbackUser.email) localData.settings.email = fallbackUser.email;
+      if (fallbackUser.waNumber) localData.settings.waNumber = fallbackUser.waNumber;
+
+      localStorage.setItem('userName', fallbackUser.name);
+      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(fallbackUser));
+      document.getElementById('loginPassword').value = '';
+      enterApp(fallbackUser, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
+      showToast(`Vanakkam ${fallbackUser.name}! Login success ✅`, 'success');
       return;
     }
 
@@ -393,6 +485,8 @@
     }
     authToken = '';
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LOCAL_USER_KEY);
+    localStorage.removeItem('userName');
     switchTab('dashboard');
     showLoginScreen();
     showToast('Logout pannitinga!', '');
@@ -2473,7 +2567,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
           isTeamServer = health.mode === 'team';
           teamMeta.teamName = health.teamName || COMPANY_NAME;
           teamMeta.allowSelfSignup = health.allowSelfSignup === true;
-          document.getElementById('topServerBadge').textContent = 'Team Server';
+          document.getElementById('topServerBadge').textContent = isTeamServer ? 'Team Server' : 'Online';
           document.getElementById('topServerBadge').className = 'badge badge-ok';
         }
       } catch (err) {
@@ -2481,7 +2575,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         isTeamServer = false;
       }
     } else {
-      document.getElementById('topServerBadge').textContent = 'Offline Mode';
+      document.getElementById('topServerBadge').textContent = 'Local';
       document.getElementById('topServerBadge').className = 'badge badge-warn';
     }
 
@@ -2492,6 +2586,17 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       } catch (err) {
         authToken = '';
         localStorage.removeItem(TOKEN_KEY);
+        showLoginScreen();
+      }
+    } else if (!isTeamServer && localStorage.getItem(LOCAL_USER_KEY)) {
+      try {
+        const savedUser = JSON.parse(localStorage.getItem(LOCAL_USER_KEY));
+        const storeKey = `${STORAGE_KEY}_${savedUser.id}`;
+        const raw = localStorage.getItem(storeKey) || localStorage.getItem(STORAGE_KEY);
+        const localData = raw ? JSON.parse(raw) : clone(DEFAULT_STATE);
+        enterApp(savedUser, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
+      } catch (err) {
+        localStorage.removeItem(LOCAL_USER_KEY);
         showLoginScreen();
       }
     } else {

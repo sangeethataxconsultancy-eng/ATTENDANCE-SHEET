@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5c1e" />
+  <title>SangeethaTax Consultancy Services Private Limited — Attendance & Leave Tracker</title>
+  <link rel="icon" type="image/png" href="./logo.png?v=4" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
+</head>
+<body>
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="company-accent-bar"></div>
+      <div class="auth-brand">
+        <img src="./logo.png?v=4" alt="SangeethaTax Consultancy Services Private Limited" />
+        <div>
+          <h1 id="authTeamTitle">SangeethaTax Consultancy Services Private Limited</h1>
+          <p>Admin Attendance &amp; Leave Tracker • A Digital Accountant</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" id="authTabsBar">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Admin / Staff Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" id="authRegisterTabBtn" style="display:none;">Pudhu Account</button>
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="form-grid" style="grid-template-columns:1fr;">
+        <div class="form-group">
+          <label for="loginIdentifier">Email / Employee ID / Phone Number</label>
+          <input type="text" id="loginIdentifier" placeholder="e.g., 9500001755 or sakthi@sangeethatax.com" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Unga password podunga" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">Login Pannu →</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="form-grid" style="display:none;">
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" placeholder="e.g., Karthik" required />
+        </div>
+        <div class="form-group">
+          <label for="regEmpId">Employee ID</label>
+          <input type="text" id="regEmpId" placeholder="e.g., EMP-101" />
+        </div>
+        <div class="form-group full">
+          <label for="regEmail">Email ID</label>
+          <input type="email" id="regEmail" placeholder="e.g., karthik@company.com" required />
+        </div>
+        <div class="form-group">
+          <label for="regDept">Department / Team</label>
+          <input type="text" id="regDept" placeholder="e.g., Sales / Ops" />
+        </div>
+        <div class="form-group">
+          <label for="regWa">WhatsApp Number</label>
+          <input type="tel" id="regWa" placeholder="919876543210" />
+        </div>
+        <div class="form-group full">
+          <label for="regPassword">Password (min 4 chars)</label>
+          <input type="password" id="regPassword" placeholder="Create password" minlength="4" required />
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-present btn-block">Account Create & Start →</button>
+        </div>
+      </form>
+
+      <div class="auth-hint-box" id="authHintBox">
+        <strong>👑 SangeethaTax Admin (CEO):</strong><br/>
+        Sakthi P: <code>9500001755</code> / <code>sakthi123</code><br/>
+        <span style="opacity:0.85;">Email / Emp ID / Phone number edhuvum pottu login pannalam. Staff accounts pre-created!</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" style="display:none;">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="./logo.png?v=4" alt="SangeethaTax" class="brand-icon" />
+        <div>
+          <div class="brand-title">SangeethaTax</div>
+          <div class="brand-sub" id="sidebarTeamName">Consultancy Services Pvt. Ltd.</div>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">T</div>
+        <div class="user-meta">
+          <div class="user-meta-name" id="sidebarUserName">User</div>
+          <div class="user-meta-role" id="sidebarUserRole">Member</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-tab="dashboard">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Innikku Dashboard
+        </button>
+        <button class="nav-item admin-only" data-tab="team">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Team Admin
+        </button>
+        <button class="nav-item" data-tab="schedule">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          Break & Lunch Time
+        </button>
+        <button class="nav-item" data-tab="leave">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Leave Schedule
+        </button>
+        <button class="nav-item admin-only" data-tab="history">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          My History &amp; Logs
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          WhatsApp & Mail Setup
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="channel-pills">
+          <div class="channel-pill">
+            <span>WhatsApp</span>
+            <span id="sidebarWaStatus"><span class="dot dot-gray"></span> 1-Click</span>
+          </div>
+          <div class="channel-pill">
+            <span>Email</span>
+            <span id="sidebarMailStatus"><span class="dot dot-gray"></span> 1-Click</span>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="themeToggleBtn" type="button">
+          <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+        </button>
+        <button class="btn btn-sm btn-danger btn-block" id="btnLogout" type="button">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="main-inner">
+        <!-- Top Header -->
+        <header class="topbar">
+          <div class="topbar-brand-row">
+            <img src="./logo.png?v=4" alt="SangeethaTax" class="topbar-logo" />
+            <div class="greeting">
+              <h1 id="greetingTitle">Vanakkam! 👋</h1>
+              <p id="greetingSub">SangeethaTax Consultancy Services Private Limited • Attendance &amp; Leave Tracker</p>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="clock-card">
+              <div>
+                <div class="clock-time" id="liveClock">--:--:-- --</div>
+                <div class="clock-date" id="liveDate">Loading date...</div>
+              </div>
+              <span class="badge badge-present" id="topServerBadge">Ready</span>
+            </div>
+            <button class="mobile-theme-btn" id="mobileThemeBtn" type="button" title="Theme mathunga">🌙</button>
+            <button class="mobile-logout-btn" id="mobileLogoutBtn" type="button" title="Logout">Logout</button>
+          </div>
+        </header>
+
+        <!-- ===== TAB 1: DASHBOARD ===== -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div id="setupBanner" class="banner banner-info" style="display:none;">
+            <span>💡 WhatsApp & Email auto-send venumna Settings-la unga number & mail ID set pannunga.</span>
+            <button class="btn btn-sm btn-primary" type="button" data-go-tab="settings">Setup Pannu</button>
+          </div>
+
+          <div id="todayLeaveBanner" class="banner banner-leave" style="display:none;"></div>
+
+          <!-- Hero Status Card -->
+          <div class="hero-card" id="heroCard">
+            <div class="hero-left">
+              <div class="status-pill"><span class="dot dot-green" id="heroDot"></span> <span id="heroBadgeText">STATUS</span></div>
+              <h2 class="hero-status-text" id="heroStatusTitle">Innum Present Podala</h2>
+              <p class="hero-sub" id="heroStatusSub">Work start panna "Present Podu" button click pannunga.</p>
+            </div>
+            <div class="hero-timers">
+              <div class="hero-timer-box">
+                <div class="hero-timer-label">Net Work Time</div>
+                <div class="hero-timer-val" id="timerWork">00:00:00</div>
+              </div>
+              <div class="hero-timer-box">
+                <div class="hero-timer-label">Break Time</div>
+                <div class="hero-timer-val" id="timerBreak">00:00:00</div>
+              </div>
+              <div class="hero-timer-box">
+                <div class="hero-timer-label">Lunch Time</div>
+                <div class="hero-timer-val" id="timerLunch">00:00:00</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Note -->
+          <div class="note-row">
+            <input type="text" id="quickNoteInput" placeholder="Optional note podunga (e.g., Office-la irrukken, Canteen poren, Evening shift)..." />
+            <button class="btn btn-outline" type="button" id="btnSendSummary">📊 Daily Summary Anuppu</button>
+            <button class="btn btn-leave" type="button" data-go-tab="leave">📅 Leave Podu</button>
+          </div>
+
+          <!-- Primary Action Cards -->
+          <div class="action-grid">
+            <div class="action-card">
+              <div class="action-head">
+                <div class="action-badge-icon icon-present">✅</div>
+                <div>
+                  <h3 class="action-title">Present (Check-In)</h3>
+                  <p class="action-meta">Work start pannum podhu</p>
+                </div>
+              </div>
+              <div class="action-time-info" id="cardPresentTime">--:-- --</div>
+              <button class="btn btn-present btn-block" id="btnPresent" type="button">Present Podu</button>
+            </div>
+
+            <div class="action-card">
+              <div class="action-head">
+                <div class="action-badge-icon icon-break">☕</div>
+                <div>
+                  <h3 class="action-title">Break Update</h3>
+                  <p class="action-meta" id="cardBreakMeta">Tea / Short break</p>
+                </div>
+              </div>
+              <div class="action-time-info" id="cardBreakTime">0 breaks</div>
+              <button class="btn btn-break btn-block" id="btnBreakToggle" type="button">Break Start</button>
+            </div>
+
+            <div class="action-card">
+              <div class="action-head">
+                <div class="action-badge-icon icon-lunch">🍱</div>
+                <div>
+                  <h3 class="action-title">Lunch Update</h3>
+                  <p class="action-meta" id="cardLunchMeta">Schedule: 01:00 PM</p>
+                </div>
+              </div>
+              <div class="action-time-info" id="cardLunchTime">--:-- --</div>
+              <button class="btn btn-lunch btn-block" id="btnLunchToggle" type="button">Lunch Start</button>
+            </div>
+
+            <div class="action-card">
+              <div class="action-head">
+                <div class="action-badge-icon icon-checkout">🏁</div>
+                <div>
+                  <h3 class="action-title">Work Mudinchu</h3>
+                  <p class="action-meta">Check-Out + Summary</p>
+                </div>
+              </div>
+              <div class="action-time-info" id="cardCheckoutTime">--:-- --</div>
+              <button class="btn btn-checkout btn-block" id="btnCheckout" type="button">Check-Out Podu</button>
+            </div>
+          </div>
+
+          <!-- Two-column dashboard details -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">🕒 Innikku Timeline</h3>
+                  <p class="card-sub">Ovvoru update-um exact time oda inga save aagum</p>
+                </div>
+                <button class="btn btn-sm btn-ghost admin-only" type="button" data-go-tab="history">Full History →</button>
+              </div>
+              <div class="timeline" id="todayTimeline">
+                <div class="empty-state">Innikku innum entry illa. Mela "Present Podu" click pannunga!</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">⏰ Next Schedule Alerts</h3>
+                    <p class="card-sub">Unga break & lunch time reminders</p>
+                  </div>
+                  <button class="btn btn-sm btn-outline" type="button" data-go-tab="schedule">Edit</button>
+                </div>
+                <div id="dashboardScheduleList"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">📨 Last Sent Message</h3>
+                    <p class="card-sub">Quick resend / WhatsApp / Mail</p>
+                  </div>
+                </div>
+                <div id="lastMessageCard">
+                  <div class="empty-state">Innum message send pannala.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 2: BREAK & LUNCH SCHEDULE ===== -->
+        <section class="tab-panel" id="tab-schedule">
+          <div class="grid-equal">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">🍱 Lunch Time Schedule</h3>
+                  <p class="card-sub">Daily lunch time update & reminder set pannunga</p>
+                </div>
+              </div>
+              <form id="lunchScheduleForm" class="form-grid">
+                <div class="form-group">
+                  <label for="lunchStartTime">Lunch Start Time</label>
+                  <input type="time" id="lunchStartTime" required />
+                </div>
+                <div class="form-group">
+                  <label for="lunchEndTime">Lunch End Time</label>
+                  <input type="time" id="lunchEndTime" required />
+                </div>
+                <div class="form-group full">
+                  <label for="lunchDefaultNote">Default Lunch Note</label>
+                  <input type="text" id="lunchDefaultNote" placeholder="e.g., Lunch time! Return in 45 mins." />
+                </div>
+                <div class="form-group full">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Lunch Reminder On</strong>
+                      <span>Indha time-ku browser alert + chime varum</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="lunchEnabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group full">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Auto WhatsApp & Mail Alert</strong>
+                      <span>Tab open-la irrukum podhu time vandha udanae auto-send aagum</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="lunchAutoSend" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group full" style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button class="btn btn-lunch" type="submit">Lunch Schedule Save Pannu</button>
+                  <button class="btn btn-outline" type="button" id="btnSendLunchNow">Ippo Lunch Update Anuppu</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">🔔 Reminder & Alert Controls</h3>
+                  <p class="card-sub">Office Start / Break / Lunch time alerts</p>
+                </div>
+              </div>
+              <div class="callout">
+                <strong>Note:</strong> Browser tab open-la irrukum podhu scheduled time vandha udanae sound + browser notification + auto WhatsApp/Mail (enable pannirundha) trigger aagum. Phone/PC off-la irundha trigger aaga Google Apps Script time-trigger setup-ah <code>README.md</code>-la paarkalam.
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="switch-row">
+                  <div class="switch-label">
+                    <strong>Alarm Sound / Chime</strong>
+                    <span>Reminder varum podhu chinna chime adikkum</span>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox" id="settingSound" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="form-group" style="margin-top:4px;">
+                  <label for="shiftStartTime">Office Shift Start Time (Optional Reminder)</label>
+                  <input type="time" id="shiftStartTime" />
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" type="button" id="btnEnableBrowserNotif">🔔 Browser Notification Allow Pannu</button>
+                  <button class="btn btn-outline" type="button" id="btnTestChime">🔊 Sound Test</button>
+                </div>
+                <div class="hint" id="notifPermissionHint">Status: Checking...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">☕ Break Time Schedule List</h3>
+                <p class="card-sub">Morning, Evening alladhu custom break slots add pannunga</p>
+              </div>
+            </div>
+            <div id="breakScheduleList"></div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+            <h4 style="margin:0 0 10px;font-size:0.95rem;">➕ Pudhu Break Time Add Pannu</h4>
+            <form id="addBreakForm" class="form-grid">
+              <div class="form-group">
+                <label for="newBreakName">Break Peru</label>
+                <input type="text" id="newBreakName" placeholder="e.g., Morning Tea Break" required />
+              </div>
+              <div class="form-group">
+                <label for="newBreakAutoSend">Auto-send Alert?</label>
+                <select id="newBreakAutoSend">
+                  <option value="false">No — Reminder mattum (Confirm panni anuppalam)</option>
+                  <option value="true">Yes — Time vandha auto WhatsApp & Mail</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="newBreakStart">Start Time</label>
+                <input type="time" id="newBreakStart" required />
+              </div>
+              <div class="form-group">
+                <label for="newBreakEnd">End Time</label>
+                <input type="time" id="newBreakEnd" required />
+              </div>
+              <div class="form-group full">
+                <button class="btn btn-break" type="submit">➕ Break Slot Add Pannu</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ===== TAB 3: LEAVE SCHEDULE ===== -->
+        <section class="tab-panel" id="tab-leave">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">📅 Leave / Permission Schedule Podu</h3>
+                  <p class="card-sub">Apply panna udanae timestamp oda WhatsApp & Mail-la message pogum</p>
+                </div>
+              </div>
+              <form id="leaveForm" class="form-grid">
+                <div class="form-group">
+                  <label for="leaveType">Leave Type</label>
+                  <select id="leaveType" required>
+                    <option value="Casual Leave">Casual Leave</option>
+                    <option value="Sick Leave">Sick Leave</option>
+                    <option value="Emergency Leave">Emergency Leave</option>
+                    <option value="Permission (Half-Day / 2 Hrs)">Permission (Half-Day / 2 Hrs)</option>
+                    <option value="Work From Home">Work From Home</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="leaveDuration">Duration</label>
+                  <select id="leaveDuration">
+                    <option value="Full Day">Full Day</option>
+                    <option value="Half Day (Morning)">Half Day (Morning)</option>
+                    <option value="Half Day (Afternoon)">Half Day (Afternoon)</option>
+                    <option value="2 Hours Permission">2 Hours Permission</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="leaveFrom">From Date</label>
+                  <input type="date" id="leaveFrom" required />
+                </div>
+                <div class="form-group">
+                  <label for="leaveTo">To Date</label>
+                  <input type="date" id="leaveTo" required />
+                </div>
+                <div class="form-group full">
+                  <label for="leaveReason">Reason / Note</label>
+                  <textarea id="leaveReason" placeholder="e.g., Family function / Fever checkup / Personal work..." required></textarea>
+                </div>
+                <div class="form-group full">
+                  <button class="btn btn-leave btn-block" type="submit">📅 Leave Schedule Save & Message Anuppu</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">📋 Leave Quick Tips</h3>
+                  <p class="card-sub">Upcoming leaves automatically highlight aagum</p>
+                </div>
+              </div>
+              <div class="stats-row" style="grid-template-columns:1fr 1fr;margin-bottom:12px;">
+                <div class="stat-box">
+                  <div class="stat-label">Total Leaves</div>
+                  <div class="stat-value" id="statTotalLeaves">0</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Upcoming</div>
+                  <div class="stat-value" id="statUpcomingLeaves">0</div>
+                </div>
+              </div>
+              <div class="callout">
+                <strong>Tip:</strong> Innikku date-ku leave schedule irundha Dashboard-la purple banner automatic-a kaattum. Endha leave-ah venumnaalum oru click-la WhatsApp / Mail-la resend pannalam.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🗓️ Scheduled Leaves List</h3>
+                <p class="card-sub">Ellam upcoming & old leave entries</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Leave Type</th>
+                    <th>Dates</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="leaveTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 4: HISTORY & LOGS ===== -->
+        <section class="tab-panel" id="tab-history">
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-label">Present Days</div>
+              <div class="stat-value" id="statPresentDays">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Total Breaks</div>
+              <div class="stat-value" id="statTotalBreaks">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Total Entries</div>
+              <div class="stat-value" id="statTotalEntries">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Messages Logged</div>
+              <div class="stat-value" id="statTotalMsgs">0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📜 Attendance & Activity History</h3>
+                <p class="card-sub">Filter panni paarkalam & Excel/CSV download pannalam</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-outline" type="button" id="btnExportCsv">⬇️ CSV Download</button>
+                <button class="btn btn-sm btn-danger" type="button" id="btnClearHistory">Clear Logs</button>
+              </div>
+            </div>
+            <div class="filter-row" id="historyFilters" style="margin-bottom:14px;">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip" data-filter="present">Present</button>
+              <button class="chip" data-filter="break">Break</button>
+              <button class="chip" data-filter="lunch">Lunch</button>
+              <button class="chip" data-filter="checkout">Check-Out</button>
+              <button class="chip" data-filter="leave">Leave</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Date & Time</th>
+                    <th>Note / Duration</th>
+                    <th>WA / Mail Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📨 WhatsApp & Mail Message Log</h3>
+                <p class="card-sub">Last 30 timestamped messages — resend panna oru click podhum</p>
+              </div>
+            </div>
+            <div id="messageLogList"></div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 5: TEAM ADMIN (Admin Only) ===== -->
+        <section class="tab-panel admin-only-panel" id="tab-team">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">👥 Team Live Status Overview</h3>
+                <p class="card-sub">Ovvoru member login panni podra attendance, break, lunch & leave inga live-a theriyum</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="date" id="teamDateFilter" style="width:auto;" />
+                <button class="btn btn-sm btn-outline" type="button" id="btnRefreshTeam">↻ Refresh</button>
+                <button class="btn btn-sm btn-primary" type="button" id="btnExportTeamCsv">⬇️ Full Team CSV</button>
+              </div>
+            </div>
+
+            <div class="stats-row" style="grid-template-columns:repeat(5, 1fr);">
+              <div class="stat-box">
+                <div class="stat-label">Total Members</div>
+                <div class="stat-value" id="tmStatTotal">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Present</div>
+                <div class="stat-value" style="color:var(--present);" id="tmStatPresent">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Break / Lunch</div>
+                <div class="stat-value" style="color:var(--break);" id="tmStatBreak">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">On Leave</div>
+                <div class="stat-value" style="color:var(--leave);" id="tmStatLeave">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Pending Leaves</div>
+                <div class="stat-value" style="color:var(--danger);" id="tmStatPending">0</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Status</th>
+                    <th>Check-In / Net</th>
+                    <th>Break / Lunch</th>
+                    <th>Admin Quick Track</th>
+                    <th>Contact</th>
+                  </tr>
+                </thead>
+                <tbody id="teamStatusBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-equal">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">📅 Member-ku Leave Add Pannu (Admin)</h3>
+                  <p class="card-sub">Team member leave-ah Admin direct-a schedule &amp; approve pannalam</p>
+                </div>
+              </div>
+              <form id="adminLeaveForm" class="form-grid">
+                <div class="form-group full">
+                  <label for="admLvMember">Select Team Member</label>
+                  <select id="admLvMember" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="admLvType">Leave Type</label>
+                  <select id="admLvType">
+                    <option value="Casual Leave">Casual Leave</option>
+                    <option value="Sick Leave">Sick Leave</option>
+                    <option value="Emergency Leave">Emergency Leave</option>
+                    <option value="Permission (Half-Day / 2 Hrs)">Permission (Half-Day / 2 Hrs)</option>
+                    <option value="Work From Home">Work From Home</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admLvDuration">Duration</label>
+                  <select id="admLvDuration">
+                    <option value="Full Day">Full Day</option>
+                    <option value="Half Day (Morning)">Half Day (Morning)</option>
+                    <option value="Half Day (Afternoon)">Half Day (Afternoon)</option>
+                    <option value="2 Hours Permission">2 Hours Permission</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admLvFrom">From Date</label>
+                  <input type="date" id="admLvFrom" required />
+                </div>
+                <div class="form-group">
+                  <label for="admLvTo">To Date</label>
+                  <input type="date" id="admLvTo" required />
+                </div>
+                <div class="form-group full">
+                  <label for="admLvReason">Reason</label>
+                  <input type="text" id="admLvReason" placeholder="e.g., Medical leave / Personal work" required />
+                </div>
+                <div class="form-group full">
+                  <button class="btn btn-leave btn-block" type="submit">📅 Save Leave &amp; Alert Ready Pannu</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">🕒 Full Team Activity Logs (Admin Only)</h3>
+                  <p class="card-sub">Ellam members attendance, break, lunch &amp; leave history</p>
+                </div>
+                <select id="admActivityMemberFilter" style="width:auto;max-width:160px;">
+                  <option value="">All Members</option>
+                </select>
+              </div>
+              <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Member</th>
+                      <th>Event</th>
+                      <th>Time</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody id="teamActivityBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📋 Team Leave Requests & Approvals</h3>
+                <p class="card-sub">Approve / Reject panna udanae member-ku WhatsApp & Mail reply anuppalam</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Leave Type & Dates</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Admin Action</th>
+                  </tr>
+                </thead>
+                <tbody id="teamLeavesBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-equal">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">➕ Pudhu Team Member Add Pannu</h3>
+                  <p class="card-sub">Avanga Email/Emp ID + Password kudukalam</p>
+                </div>
+              </div>
+              <form id="addMemberForm" class="form-grid">
+                <div class="form-group">
+                  <label for="memName">Full Name</label>
+                  <input type="text" id="memName" placeholder="e.g., Priya" required />
+                </div>
+                <div class="form-group">
+                  <label for="memEmpId">Employee ID</label>
+                  <input type="text" id="memEmpId" placeholder="e.g., EMP-102" />
+                </div>
+                <div class="form-group full">
+                  <label for="memEmail">Email ID (Login)</label>
+                  <input type="email" id="memEmail" placeholder="e.g., priya@company.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="memDept">Department</label>
+                  <input type="text" id="memDept" placeholder="e.g., Support" />
+                </div>
+                <div class="form-group">
+                  <label for="memWa">WhatsApp Number</label>
+                  <input type="tel" id="memWa" placeholder="919876543210" />
+                </div>
+                <div class="form-group">
+                  <label for="memRole">Access Role</label>
+                  <select id="memRole">
+                    <option value="member">Team Member</option>
+                    <option value="admin">Admin / CEO</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="memWorkMode">Work Mode</label>
+                  <select id="memWorkMode">
+                    <option value="Work From Office">Work From Office</option>
+                    <option value="Work From Home">Work From Home</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label for="memPassword">Temporary Password</label>
+                  <input type="text" id="memPassword" placeholder="e.g., pass123" minlength="4" required />
+                </div>
+                <div class="form-group full">
+                  <button class="btn btn-present btn-block" type="submit">➕ Member Account Create Pannu</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">⚙️ Team-Wide Settings &amp; Lead Alerts</h3>
+                  <p class="card-sub">Ellam members update panna Admin WA/Mail-ku copy varalam</p>
+                </div>
+              </div>
+              <form id="teamSettingsForm" class="form-grid">
+                <div class="form-group">
+                  <label for="tsTeamName">Team / Company Name</label>
+                  <input type="text" id="tsTeamName" placeholder="e.g., Alpha Team" />
+                </div>
+                <div class="form-group">
+                  <label for="tsAdminName">Team Lead Name</label>
+                  <input type="text" id="tsAdminName" placeholder="e.g., Manager" />
+                </div>
+                <div class="form-group">
+                  <label for="tsAdminWa">Admin WhatsApp (Receive copies)</label>
+                  <input type="tel" id="tsAdminWa" placeholder="919876543210" />
+                </div>
+                <div class="form-group">
+                  <label for="tsAdminEmail">Admin Email (Receive copies)</label>
+                  <input type="email" id="tsAdminEmail" placeholder="lead@company.com" />
+                </div>
+                <div class="form-group">
+                  <label for="tsDefaultShift">Default Shift Start</label>
+                  <input type="time" id="tsDefaultShift" />
+                </div>
+                <div class="form-group">
+                  <label for="tsDefaultLunchStart">Default Lunch Start</label>
+                  <input type="time" id="tsDefaultLunchStart" />
+                </div>
+                <div class="form-group full">
+                  <label for="tsScriptUrl">Shared Google Apps Script URL (Free Gmail + Team Sheet)</label>
+                  <input type="url" id="tsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="form-group full">
+                  <div class="callout" style="margin-bottom:4px;">
+                    <strong>⚡ Dual Auto-WhatsApp (`9500001755` &amp; `9360190776`) — 1-time Free Setup:</strong>
+                    <ol>
+                      <li>Rendu phone-layum contact save pannunga: <code>+34 644 21 96 42</code> (CallMeBot)</li>
+                      <li>Rendu phone-lerndhum WhatsApp message anuppunga: <code>I allow callmebot to send me messages</code></li>
+                      <li>Varra <strong>2 API Keys</strong>-ah keezha paste pannitu <strong>Test Both</strong> click pannunga — inimel ella update-um rendu number-kkum direct-a poidum!</li>
+                    </ol>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="tsWaNum1">WhatsApp #1 (Sakthi P — CEO)</label>
+                  <input type="tel" id="tsWaNum1" value="919500001755" placeholder="919500001755" />
+                </div>
+                <div class="form-group">
+                  <label for="tsWaKey1">API Key #1 (9500001755)</label>
+                  <div style="display:flex;gap:6px;">
+                    <input type="password" id="tsWaKey1" placeholder="Key for 9500001755" />
+                    <button class="btn btn-sm btn-whatsapp" type="button" id="btnTestWa1">Test</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="tsWaNum2">WhatsApp #2 (Sowmya Shree S)</label>
+                  <input type="tel" id="tsWaNum2" value="919360190776" placeholder="919360190776" />
+                </div>
+                <div class="form-group">
+                  <label for="tsWaKey2">API Key #2 (9360190776)</label>
+                  <div style="display:flex;gap:6px;">
+                    <input type="password" id="tsWaKey2" placeholder="Key for 9360190776" />
+                    <button class="btn btn-sm btn-whatsapp" type="button" id="btnTestWa2">Test</button>
+                  </div>
+                </div>
+                <div class="form-group full">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Allow Self-Signup</strong>
+                      <span>Members login page-la "Pudhu Account" create pannalam</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="tsAllowSignup" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group full" style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" type="submit" style="flex:1;">💾 Team Settings Save Pannu</button>
+                  <button class="btn btn-whatsapp" type="button" id="btnTestAdminWa">📲 Test Both Numbers</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🗂️ Manage Team Accounts</h3>
+                <p class="card-sub">Password reset, disable, or remove members</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name &amp; Emp ID</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="teamMembersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 6: SETTINGS ===== -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">👤 Profile & Receiver Details</h3>
+                <p class="card-sub">Message endha WhatsApp number & Email ID-ku receive aaganum</p>
+              </div>
+            </div>
+            <form id="settingsForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfgName">Unga Peru (Name)</label>
+                  <input type="text" id="cfgName" placeholder="e.g., Karthik" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgRole">Employee ID / Team (Optional)</label>
+                  <input type="text" id="cfgRole" placeholder="e.g., EMP-104 / Operations" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgWaNumber">WhatsApp Number (Country code oda)</label>
+                  <input type="tel" id="cfgWaNumber" placeholder="e.g., 919876543210" />
+                  <span class="hint">India-ku <code>91</code> front-la podunga, <code>+</code> or space vendaam.</span>
+                </div>
+                <div class="form-group">
+                  <label for="cfgEmail">Email ID (Receiver Mail)</label>
+                  <input type="email" id="cfgEmail" placeholder="e.g., yourname@gmail.com" />
+                  <span class="hint">Indha mail-ku attendance, break, lunch & leave message pogum.</span>
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;" />
+
+              <h3 class="card-title" style="margin-bottom:8px;">📲 WhatsApp Auto-Send (CallMeBot — Free)</h3>
+              <div class="callout">
+                <strong>Free Setup (2 mins):</strong>
+                <ol>
+                  <li>Phone contacts-la <code>+34 644 21 96 42</code> save pannunga ("CallMeBot").</li>
+                  <li>Indha message WhatsApp-la anuppunga: <code>I allow callmebot to send me messages</code></li>
+                  <li>Unga API Key reply-la varum — adha keezha paste pannunga!</li>
+                </ol>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfgWaMode">WhatsApp Send Mode</label>
+                  <select id="cfgWaMode">
+                    <option value="1click">1-Click Mode (wa.me open aagum)</option>
+                    <option value="callmebot">Auto-Send (CallMeBot API)</option>
+                    <option value="apps_script">Auto-Send via Google Apps Script Proxy</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfgCallmebotKey">CallMeBot API Key</label>
+                  <input type="password" id="cfgCallmebotKey" placeholder="API key inga paste pannunga" />
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;" />
+
+              <h3 class="card-title" style="margin-bottom:8px;">📧 Email Auto-Send (Free Gmail / EmailJS)</h3>
+              <div class="callout">
+                <strong>Best Free Option — Google Apps Script (Real Gmail + Google Sheet log):</strong>
+                <code>google-apps-script/Code.gs</code> file code-ah <strong>script.google.com</strong>-la paste panni <em>Deploy → Web app</em> pannunga. Kidaikkum Web App URL-ah keezha podunga — automatic-a unga Gmail-ku mail pogum + Google Sheet-la save aagum!
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfgMailMode">Email Send Mode</label>
+                  <select id="cfgMailMode">
+                    <option value="1click">1-Click Mode (mailto: open aagum)</option>
+                    <option value="apps_script">Auto-Send (Google Apps Script — Free Gmail)</option>
+                    <option value="emailjs">Auto-Send (EmailJS API)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="cfgScriptUrl">Google Apps Script Web App URL</label>
+                  <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgEmailjsService">EmailJS Service ID (Optional)</label>
+                  <input type="text" id="cfgEmailjsService" placeholder="service_xxxxxxx" />
+                </div>
+                <div class="form-group">
+                  <label for="cfgEmailjsTemplate">EmailJS Template ID (Optional)</label>
+                  <input type="text" id="cfgEmailjsTemplate" placeholder="template_xxxxxxx" />
+                </div>
+                <div class="form-group full">
+                  <label for="cfgEmailjsKey">EmailJS Public Key (Optional)</label>
+                  <input type="text" id="cfgEmailjsKey" placeholder="public_key_xxxxxxx" />
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;" />
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Action-la Modal Preview Kaattu</strong>
+                      <span>Button click panna 1-click WA & Mail buttons popup aagum</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="cfgShowPopup" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Auto-Open wa.me (Fallback)</strong>
+                      <span>Auto-send off-la irundha WhatsApp direct-a open aagum</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="cfgAutoOpenWa" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group full">
+                  <div class="switch-row">
+                    <div class="switch-label">
+                      <strong>Team Lead / Admin-ku Copy Anuppu</strong>
+                      <span>Admin Apps Script / CallMeBot set pannirundha avangalukkum update pogum</span>
+                    </div>
+                    <label class="toggle">
+                      <input type="checkbox" id="cfgNotifyTeamLead" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">
+                <button class="btn btn-primary" type="submit">💾 Settings Save Pannu</button>
+                <button class="btn btn-whatsapp" type="button" id="btnTestWa">📲 Test WhatsApp</button>
+                <button class="btn btn-mail" type="button" id="btnTestMail">📧 Test Email</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card" id="passwordCard">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🔐 Change Login Password</h3>
+                <p class="card-sub">Unga account password update pannunga</p>
+              </div>
+            </div>
+            <form id="changePasswordForm" class="form-grid">
+              <div class="form-group">
+                <label for="pwdCurrent">Current Password</label>
+                <input type="password" id="pwdCurrent" required />
+              </div>
+              <div class="form-group">
+                <label for="pwdNew">New Password (min 4 chars)</label>
+                <input type="password" id="pwdNew" minlength="4" required />
+              </div>
+              <div class="form-group full">
+                <button type="submit" class="btn btn-outline">Password Update Pannu</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bottom-nav-btn active" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Innikku
+      </button>
+      <button class="bottom-nav-btn admin-only" data-tab="team" style="flex-direction:column;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Team
+      </button>
+      <button class="bottom-nav-btn" data-tab="schedule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        Schedule
+      </button>
+      <button class="bottom-nav-btn" data-tab="leave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Leave
+      </button>
+      <button class="bottom-nav-btn admin-only" data-tab="history" style="flex-direction:column;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        History
+      </button>
+      <button class="bottom-nav-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Setup
+      </button>
+    </nav>
+  </div>
+
+  <!-- Message Preview & Dispatch Modal -->
+  <div class="modal-backdrop" id="messageModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">📨 Message Ready!</h3>
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-status-row" id="modalStatusRow"></div>
+      <div class="msg-preview-box" id="modalMsgBody"></div>
+      <div class="modal-actions">
+        <a class="btn btn-whatsapp" id="modalWaLink" target="_blank" rel="noopener">📲 WhatsApp-la Anuppu</a>
+        <a class="btn btn-mail" id="modalMailLink">📧 Mail-la Anuppu</a>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:10px;">
+        <button class="btn btn-outline btn-block" id="modalCopyBtn" type="button">📋 Message Copy Pannu</button>
+        <button class="btn btn-ghost" id="modalDoneBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="./app.js?v=7"></script>
+</body>
+</html>

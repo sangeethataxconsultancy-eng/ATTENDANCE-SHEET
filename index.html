@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -183,10 +183,13 @@
 
           <!-- Hero Status Card -->
           <div class="hero-card" id="heroCard">
-            <div class="hero-left">
-              <div class="status-pill"><span class="dot dot-green" id="heroDot"></span> <span id="heroBadgeText">STATUS</span></div>
-              <h2 class="hero-status-text" id="heroStatusTitle">Innum Present Podala</h2>
-              <p class="hero-sub" id="heroStatusSub">Work start panna "Present Podu" button click pannunga.</p>
+            <div class="hero-left" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+              <div class="hero-avatar" id="heroAvatar">S</div>
+              <div>
+                <div class="status-pill"><span class="dot dot-green" id="heroDot"></span> <span id="heroBadgeText">STATUS</span></div>
+                <h2 class="hero-status-text" id="heroStatusTitle">Innum Present Podala</h2>
+                <p class="hero-sub" id="heroStatusSub">Work start panna "Present Podu" button click pannunga.</p>
+              </div>
             </div>
             <div class="hero-timers">
               <div class="hero-timer-box">
@@ -1129,6 +1132,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./avatars-data.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

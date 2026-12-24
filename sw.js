@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sangeethatax-v8';
+const CACHE_NAME = 'sangeethatax-v9';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './avatars-data.js',
   './app.js',
   './logo.png?v=4',
   './manifest.json'
@@ -24,7 +25,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first so code and logo updates always show immediately!
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);

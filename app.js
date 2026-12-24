@@ -333,12 +333,40 @@
     document.getElementById('registerForm').style.display = tab === 'register' ? 'grid' : 'none';
   }
 
+  function resolveAvatarSrc(name, avatarUrl) {
+    const map = window.STX_AVATARS || {};
+    const hay = `${name || ''} ${avatarUrl || ''}`.toLowerCase();
+    if (hay.includes('sakthi') && map.sakthi) return map.sakthi;
+    if (hay.includes('sowmya') && map.sowmya) return map.sowmya;
+    if ((hay.includes('krishnapriya') || hay.includes('krishna')) && map.krishnapriya) return map.krishnapriya;
+    if (hay.includes('santhiya') && map.santhiya) return map.santhiya;
+    if (!avatarUrl) return '';
+    if (avatarUrl.startsWith('data:') || avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://')) {
+      return avatarUrl;
+    }
+    return avatarUrl.includes('?') ? avatarUrl : `${avatarUrl}?v=9`;
+  }
+
+  function applyEmbeddedLogoFallbacks() {
+    const map = window.STX_AVATARS || {};
+    if (!map.logo) return;
+    document.querySelectorAll('img[src*="logo.png"]').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (img.src !== map.logo) img.src = map.logo;
+      }, { once: true });
+      if (img.complete && img.naturalWidth === 0) {
+        img.src = map.logo;
+      }
+    });
+  }
+
   function renderAvatarHtml(name, avatarUrl, small) {
     const cls = small ? 'member-avatar member-avatar-sm' : 'member-avatar';
-    if (avatarUrl) {
-      return `<div class="${cls}"><img src="${escapeHtml(avatarUrl)}?v=5" alt="${escapeHtml(name || '')}" /></div>`;
-    }
+    const src = resolveAvatarSrc(name, avatarUrl);
     const ch = (name || 'U').trim().charAt(0).toUpperCase();
+    if (src) {
+      return `<div class="${cls}"><img src="${escapeHtml(src)}" alt="${escapeHtml(name || '')}" onerror="this.parentNode.textContent='${escapeHtml(ch)}';" /></div>`;
+    }
     return `<div class="${cls}">${escapeHtml(ch)}</div>`;
   }
 
@@ -362,11 +390,17 @@
     document.getElementById('sidebarTeamName').textContent = 'Consultancy Services Pvt. Ltd.';
     document.getElementById('sidebarUserName').textContent = displayName;
     document.getElementById('sidebarUserRole').textContent = `${isAdmin ? 'Admin / CEO' : (user.workMode === 'Work From Home' ? 'WFH' : 'WFO')}${user.empId ? ' • ' + user.empId : ''}`;
+    const resolvedSrc = resolveAvatarSrc(displayName, user.avatarUrl);
     const avatarEl = document.getElementById('userAvatar');
-    if (user.avatarUrl) {
-      avatarEl.innerHTML = `<img src="${escapeHtml(user.avatarUrl)}?v=5" alt="${escapeHtml(displayName)}" />`;
+    const heroAvatarEl = document.getElementById('heroAvatar');
+    if (resolvedSrc) {
+      const imgHtml = `<img src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(displayName)}" />`;
+      avatarEl.innerHTML = imgHtml;
+      if (heroAvatarEl) heroAvatarEl.innerHTML = imgHtml;
     } else {
-      avatarEl.textContent = displayName.charAt(0).toUpperCase();
+      const initial = displayName.charAt(0).toUpperCase();
+      avatarEl.textContent = initial;
+      if (heroAvatarEl) heroAvatarEl.textContent = initial;
     }
 
     document.getElementById('passwordCard').style.display = isTeamServer ? 'block' : 'none';
@@ -2557,6 +2591,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
   // ===== Bootstrap =====
   async function init() {
+    applyEmbeddedLogoFallbacks();
     bindEvents();
 
     if (location.protocol === 'http:' || location.protocol === 'https:') {

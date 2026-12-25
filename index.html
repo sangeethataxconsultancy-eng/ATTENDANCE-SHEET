@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -598,6 +598,9 @@
 
         <!-- ===== TAB 5: TEAM ADMIN (Admin Only) ===== -->
         <section class="tab-panel admin-only-panel" id="tab-team">
+          <div id="vercelSyncBanner" class="banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;">
+            <span>⚠️ <strong>Static Mode (Vercel):</strong> Vere vere phone-la irundhu staff podura attendance inga automatic-a sync aaga <strong>Cloud Database</strong> (Supabase / Firebase / Google Sheet) connect pannanum. Indha browser-la potta attendance mattum keezha kaattum.</span>
+          </div>
           <div class="card">
             <div class="card-header">
               <div>
@@ -606,6 +609,8 @@
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <input type="date" id="teamDateFilter" style="width:auto;" />
+                <button class="btn btn-sm btn-outline" type="button" id="btnTeamToday">Today</button>
+                <button class="btn btn-sm btn-outline" type="button" id="btnTeamYesterday">Yesterday</button>
                 <button class="btn btn-sm btn-outline" type="button" id="btnRefreshTeam">↻ Refresh</button>
                 <button class="btn btn-sm btn-primary" type="button" id="btnExportTeamCsv">⬇️ Full Team CSV</button>
               </div>
@@ -1132,7 +1137,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./avatars-data.js?v=9"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./avatars-data.js?v=10"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

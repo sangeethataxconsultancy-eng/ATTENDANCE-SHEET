@@ -148,7 +148,7 @@
     };
   }
 
-  function saveState() {
+  function saveState(immediate) {
     try {
       const key = currentUser ? `${STORAGE_KEY}_${currentUser.id}` : STORAGE_KEY;
       localStorage.setItem(key, JSON.stringify(state));
@@ -158,9 +158,13 @@
 
     if (isTeamServer && authToken && currentUser) {
       clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => {
+      if (immediate) {
         pushStateToServer();
-      }, 250);
+      } else {
+        syncTimer = setTimeout(() => {
+          pushStateToServer();
+        }, 250);
+      }
     }
   }
 
@@ -413,7 +417,7 @@
     populateSettingsForm();
     renderAll();
 
-    if (isAdmin && isTeamServer) {
+    if (isAdmin) {
       switchTab('team');
     } else {
       switchTab('dashboard');
@@ -1376,9 +1380,98 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
   }
 
   // ===== Admin Team Overview =====
+  function buildLocalTeamOverview(dateVal) {
+    const members = [];
+    const leaves = [];
+    const counts = { total: 0, present: 0, breakOrLunch: 0, checkout: 0, leave: 0, absent: 0, pendingLeaves: 0 };
+
+    TEAM_DIRECTORY.forEach((u) => {
+      const raw = localStorage.getItem(`${STORAGE_KEY}_${u.id}`);
+      const ud = raw ? mergeState(JSON.parse(raw)) : clone(DEFAULT_STATE);
+      const dayEntries = (ud.entries || []).filter((e) => e.dateKey === dateVal)
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+      let presentEntry = null;
+      let checkoutEntry = null;
+      let activeBreak = null;
+      let activeLunch = null;
+      let totalBreakMs = 0;
+      let totalLunchMs = 0;
+      let breakCount = 0;
+
+      dayEntries.forEach((e) => {
+        if (e.type === 'present' && !presentEntry) presentEntry = e;
+        if (e.type === 'checkout') checkoutEntry = e;
+        if (e.type === 'break') {
+          breakCount++;
+          if (e.endTimestamp) {
+            totalBreakMs += (e.durationMs || (new Date(e.endTimestamp) - new Date(e.timestamp)));
+            if (activeBreak && activeBreak.id === e.id) activeBreak = null;
+          } else {
+            activeBreak = e;
+          }
+        }
+        if (e.type === 'lunch') {
+          if (e.endTimestamp) {
+            totalLunchMs += (e.durationMs || (new Date(e.endTimestamp) - new Date(e.timestamp)));
+            if (activeLunch && activeLunch.id === e.id) activeLunch = null;
+          } else {
+            activeLunch = e;
+          }
+        }
+      });
+
+      const now = Date.now();
+      if (activeBreak) totalBreakMs += Math.max(0, now - new Date(activeBreak.timestamp).getTime());
+      if (activeLunch) totalLunchMs += Math.max(0, now - new Date(activeLunch.timestamp).getTime());
+      const grossMs = presentEntry ? Math.max(0, (checkoutEntry ? new Date(checkoutEntry.timestamp).getTime() : now) - new Date(presentEntry.timestamp).getTime()) : 0;
+      const netWorkMs = Math.max(0, grossMs - totalBreakMs - totalLunchMs);
+      const activeLeave = (ud.leaves || []).find((lv) => dateVal >= lv.fromDate && dateVal <= lv.toDate && lv.approvalStatus !== 'rejected') || null;
+
+      let status = 'absent';
+      if (checkoutEntry) status = 'checkout';
+      else if (activeLunch) status = 'lunch';
+      else if (activeBreak) status = 'break';
+      else if (presentEntry) status = 'present';
+      else if (activeLeave) status = 'leave';
+
+      counts.total++;
+      if (status === 'present') counts.present++;
+      else if (status === 'break' || status === 'lunch') counts.breakOrLunch++;
+      else if (status === 'checkout') counts.checkout++;
+      else if (status === 'leave') counts.leave++;
+      else counts.absent++;
+
+      members.push({
+        user: { ...u, active: true },
+        today: { status, checkInAt: presentEntry ? presentEntry.timestamp : null, checkOutAt: checkoutEntry ? checkoutEntry.timestamp : null, breakCount, totalBreakMs, totalLunchMs, netWorkMs, todayLeave: activeLeave },
+        lunchSchedule: ud.lunchSchedule,
+        breakCountConfigured: (ud.breaks || []).filter((b) => b.enabled).length
+      });
+
+      (ud.leaves || []).forEach((lv) => {
+        if ((lv.approvalStatus || 'pending') === 'pending') counts.pendingLeaves++;
+        leaves.push({ userId: u.id, userName: u.name, empId: u.empId, department: u.department, avatarUrl: u.avatarUrl, waNumber: u.waNumber, email: u.email, leave: lv });
+      });
+    });
+
+    return { ok: true, dateKey: dateVal, counts, members, leaves, teamSettings: { teamName: COMPANY_NAME, adminName: 'Sakthi P (CEO)', adminWaNumber: '919500001755', adminEmail: 'sakthi@sangeethatax.com', allowSelfSignup: false } };
+  }
+
   async function loadTeamOverview() {
-    if (!isTeamServer || !currentUser || currentUser.role !== 'admin') return;
+    if (!currentUser || currentUser.role !== 'admin') return;
     const dateVal = document.getElementById('teamDateFilter').value || getDateKey();
+    const banner = document.getElementById('vercelSyncBanner');
+    if (banner) banner.style.display = isTeamServer ? 'none' : 'flex';
+
+    if (!isTeamServer) {
+      const localOv = buildLocalTeamOverview(dateVal);
+      teamOverviewCache = localOv;
+      renderTeamTab(localOv);
+      await loadTeamActivity();
+      return;
+    }
+
     try {
       const res = await apiFetch(`/api/team/overview?date=${encodeURIComponent(dateVal)}`);
       teamOverviewCache = res;
@@ -1390,8 +1483,34 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
   }
 
   async function loadTeamActivity() {
-    if (!isTeamServer || !currentUser || currentUser.role !== 'admin') return;
+    if (!currentUser || currentUser.role !== 'admin') return;
     const memberId = (document.getElementById('admActivityMemberFilter') && document.getElementById('admActivityMemberFilter').value) || '';
+    const tbody = document.getElementById('teamActivityBody');
+    if (!tbody) return;
+
+    if (!isTeamServer) {
+      const activity = [];
+      TEAM_DIRECTORY.forEach((u) => {
+        if (memberId && u.id !== memberId) return;
+        const raw = localStorage.getItem(`${STORAGE_KEY}_${u.id}`);
+        const ud = raw ? mergeState(JSON.parse(raw)) : { entries: [] };
+        (ud.entries || []).forEach((item) => {
+          activity.push({ userName: u.name, empId: u.empId, avatarUrl: u.avatarUrl, entry: item });
+        });
+      });
+      activity.sort((a, b) => new Date(b.entry.timestamp || 0) - new Date(a.entry.timestamp || 0));
+      tbody.innerHTML = activity.length === 0
+        ? '<tr><td colspan="4" class="empty-state">Indha browser-la innum activity logs illa.</td></tr>'
+        : activity.map((a) => `
+          <tr>
+            <td><div class="member-cell">${renderAvatarHtml(a.userName, a.avatarUrl, true)}<div><strong>${escapeHtml(a.userName)}</strong><div class="hint">${escapeHtml(a.empId)}</div></div></div></td>
+            <td><span class="badge badge-${escapeHtml(a.entry.type)}">${escapeHtml(a.entry.actionLabel || a.entry.type)}</span></td>
+            <td style="font-family:var(--mono);font-size:0.76rem;white-space:nowrap;">${escapeHtml(formatDateTimeFull(a.entry.timestamp))}</td>
+            <td style="font-size:0.78rem;">${escapeHtml(a.entry.note || '-')}</td>
+          </tr>`).join('');
+      return;
+    }
+
     try {
       const res = await apiFetch(`/api/team/activity?memberId=${encodeURIComponent(memberId)}`);
       const tbody = document.getElementById('teamActivityBody');
@@ -2358,6 +2477,16 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
     // Team Admin Controls
     document.getElementById('teamDateFilter').addEventListener('change', loadTeamOverview);
+    document.getElementById('btnTeamToday').addEventListener('click', () => {
+      document.getElementById('teamDateFilter').value = getDateKey();
+      loadTeamOverview();
+    });
+    document.getElementById('btnTeamYesterday').addEventListener('click', () => {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      document.getElementById('teamDateFilter').value = getDateKey(y);
+      loadTeamOverview();
+    });
     document.getElementById('admActivityMemberFilter').addEventListener('change', loadTeamActivity);
     document.getElementById('btnRefreshTeam').addEventListener('click', loadTeamOverview);
     document.getElementById('btnExportTeamCsv').addEventListener('click', exportTeamCsv);
@@ -2644,6 +2773,14 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
     setInterval(renderTimersOnly, 1000);
     setInterval(checkReminders, 5000);
+    setInterval(() => {
+      if (isTeamServer && currentUser && currentUser.role === 'admin') {
+        const teamPanel = document.getElementById('tab-team');
+        if (teamPanel && teamPanel.classList.contains('active')) {
+          loadTeamOverview();
+        }
+      }
+    }, 10000);
   }
 
   if (document.readyState === 'loading') {

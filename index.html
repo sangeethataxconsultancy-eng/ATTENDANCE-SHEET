@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -598,8 +598,12 @@
 
         <!-- ===== TAB 5: TEAM ADMIN (Admin Only) ===== -->
         <section class="tab-panel admin-only-panel" id="tab-team">
-          <div id="vercelSyncBanner" class="banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;">
-            <span>⚠️ <strong>Static Mode (Vercel):</strong> Vere vere phone-la irundhu staff podura attendance inga automatic-a sync aaga <strong>Cloud Database</strong> (Supabase / Firebase / Google Sheet) connect pannanum. Indha browser-la potta attendance mattum keezha kaattum.</span>
+          <div id="vercelSyncBanner" class="banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;flex-wrap:wrap;gap:10px;">
+            <span id="vercelSyncText">⚠️ <strong>Cloud Sync Connect Pannunga:</strong> Vera vera phone-la irundhu staff podura attendance Admin-ku live-a varanum na, free Google Sheet URL inga paste panni <strong>Connect</strong> click pannunga (alladhu Vercel env <code>CLOUD_SYNC_URL</code> set pannunga).</span>
+            <div id="vercelSyncControls" style="display:flex;gap:6px;flex-wrap:wrap;width:100%;max-width:520px;">
+              <input type="url" id="quickCloudUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;background:#fff;" />
+              <button class="btn btn-sm btn-present" type="button" id="btnConnectCloudUrl">Connect Cloud</button>
+            </div>
           </div>
           <div class="card">
             <div class="card-header">
@@ -1137,7 +1141,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./avatars-data.js?v=10"></script>
-  <script src="./app.js?v=10"></script>
+  <script src="./avatars-data.js?v=11"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

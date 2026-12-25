@@ -127,6 +127,96 @@
   let teamOverviewCache = null;
   let syncTimer = null;
   let currentModalMsg = null;
+  const CLOUD_URL_KEY = 'stx_cloud_sync_url_v1';
+  let cloudSyncUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+  let cloudSyncConnected = false;
+  let cloudUseProxy = false;
+
+  async function cloudPost(payload) {
+    if (isTeamServer || (!cloudUseProxy && !cloudSyncUrl)) return null;
+    try {
+      const user = currentUser || {};
+      const fullPayload = {
+        ...payload,
+        userId: user.id || '',
+        memberName: getDisplayName(user),
+        empId: user.empId || '',
+        workMode: user.workMode || ''
+      };
+      if (cloudUseProxy) {
+        const res = await fetch('/api/cloud', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: cloudSyncUrl, payload: fullPayload })
+        });
+        return await res.json().catch(() => null);
+      }
+      await fetch(cloudSyncUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(fullPayload)
+      });
+      return { ok: true };
+    } catch (err) {
+      console.warn('Cloud push error:', err.message);
+      return null;
+    }
+  }
+
+  function cloudPushEntry(entry, label, subject, message) {
+    cloudPost({ action: 'sync_entry', entry, label, subject, message });
+  }
+
+  function cloudPushLeave(leave, label, subject, message) {
+    cloudPost({ action: 'sync_leave', leave, label, subject, message });
+  }
+
+  async function cloudFetchOverview(dateVal) {
+    try {
+      if (cloudUseProxy) {
+        const url = `/api/cloud?action=overview&date=${encodeURIComponent(dateVal)}${cloudSyncUrl ? '&url=' + encodeURIComponent(cloudSyncUrl) : ''}`;
+        const res = await fetch(url);
+        const data = await res.json().catch(() => null);
+        if (data && data.ok) return data;
+      } else if (cloudSyncUrl) {
+        const res = await fetch(`${cloudSyncUrl}?action=overview&date=${encodeURIComponent(dateVal)}`);
+        const data = await res.json().catch(() => null);
+        if (data && data.ok) return data;
+      }
+    } catch (err) {
+      console.warn('Cloud fetch error:', err.message);
+    }
+    return null;
+  }
+
+  async function detectCloudSync() {
+    if (isTeamServer) return;
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        const qUrl = cloudSyncUrl ? `&url=${encodeURIComponent(cloudSyncUrl)}` : '';
+        const res = await fetch(`/api/cloud?action=ping${qUrl}`);
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.connected) {
+            cloudUseProxy = true;
+            cloudSyncConnected = true;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+    if (cloudSyncUrl) {
+      try {
+        const res = await fetch(`${cloudSyncUrl}?action=ping`);
+        const data = await res.json().catch(() => null);
+        if (data && data.ok) {
+          cloudSyncConnected = true;
+          cloudUseProxy = false;
+        }
+      } catch (e) {}
+    }
+  }
 
   // ===== Helpers =====
   function clone(obj) {
@@ -517,6 +607,14 @@
   }
 
   async function handleLogout() {
+    if (!isTeamServer) {
+      await detectCloudSync();
+      if (cloudSyncConnected) {
+        document.getElementById('topServerBadge').textContent = 'Live Cloud';
+        document.getElementById('topServerBadge').className = 'badge badge-ok';
+      }
+    }
+
     if (isTeamServer && authToken) {
       await pushStateToServer();
       try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
@@ -1008,12 +1106,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       mailStatus: 'pending'
     };
     state.entries.push(entry);
-    saveState();
+    saveState(true);
+    cloudPushEntry(entry, 'Present (Check-In)', payload.subject, payload.message);
 
     const log = await dispatchNotification(payload, { meta: { type: 'present', dateKey: entry.dateKey } });
     entry.waStatus = log.waStatus;
     entry.mailStatus = log.mailStatus;
-    saveState();
+    saveState(true);
     renderAll();
   }
 
@@ -1042,12 +1141,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       });
       brk.subject = payload.subject;
       brk.message = payload.message;
-      saveState();
+      saveState(true);
+      cloudPushEntry(brk, 'Break Ended', payload.subject, payload.message);
 
       const log = await dispatchNotification(payload, { meta: { type: 'break_end', dateKey: brk.dateKey } });
       brk.waStatus = log.waStatus;
       brk.mailStatus = log.mailStatus;
-      saveState();
+      saveState(true);
       renderAll();
     } else {
       if (today.checkoutEntry) {
@@ -1078,12 +1178,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         mailStatus: 'pending'
       };
       state.entries.push(entry);
-      saveState();
+      saveState(true);
+      cloudPushEntry(entry, 'Break Start', payload.subject, payload.message);
 
       const log = await dispatchNotification(payload, { meta: { type: 'break_start', dateKey: entry.dateKey } });
       entry.waStatus = log.waStatus;
       entry.mailStatus = log.mailStatus;
-      saveState();
+      saveState(true);
       renderAll();
     }
   }
@@ -1113,12 +1214,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       });
       ln.subject = payload.subject;
       ln.message = payload.message;
-      saveState();
+      saveState(true);
+      cloudPushEntry(ln, 'Lunch Ended', payload.subject, payload.message);
 
       const log = await dispatchNotification(payload, { meta: { type: 'lunch_end', dateKey: ln.dateKey } });
       ln.waStatus = log.waStatus;
       ln.mailStatus = log.mailStatus;
-      saveState();
+      saveState(true);
       renderAll();
     } else {
       if (today.checkoutEntry) {
@@ -1142,12 +1244,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         mailStatus: 'pending'
       };
       state.entries.push(entry);
-      saveState();
+      saveState(true);
+      cloudPushEntry(entry, 'Lunch Start', payload.subject, payload.message);
 
       const log = await dispatchNotification(payload, { meta: { type: 'lunch_start', dateKey: entry.dateKey } });
       entry.waStatus = log.waStatus;
       entry.mailStatus = log.mailStatus;
-      saveState();
+      saveState(true);
       renderAll();
     }
   }
@@ -1202,12 +1305,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       mailStatus: 'pending'
     };
     state.entries.push(entry);
-    saveState();
+    saveState(true);
+    cloudPushEntry(entry, 'Check-Out', payload.subject, payload.message);
 
     const log = await dispatchNotification(payload, { meta: { type: 'checkout', dateKey: entry.dateKey } });
     entry.waStatus = log.waStatus;
     entry.mailStatus = log.mailStatus;
-    saveState();
+    saveState(true);
     renderAll();
   }
 
@@ -1280,7 +1384,9 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
     state.leaves.unshift(leave);
     state.entries.push(histEntry);
-    saveState();
+    saveState(true);
+    cloudPushLeave(leave, `Leave: ${leaveType}`, payload.subject, payload.message);
+    cloudPushEntry(histEntry, leaveType, payload.subject, payload.message);
 
     document.getElementById('leaveReason').value = '';
     const log = await dispatchNotification(payload, { meta: { type: 'leave', fromDate, toDate } });
@@ -1458,13 +1564,141 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     return { ok: true, dateKey: dateVal, counts, members, leaves, teamSettings: { teamName: COMPANY_NAME, adminName: 'Sakthi P (CEO)', adminWaNumber: '919500001755', adminEmail: 'sakthi@sangeethatax.com', allowSelfSignup: false } };
   }
 
+  function buildTeamOverviewFromRows(dateVal, allEntries, allLeaves) {
+    const members = [];
+    const leaves = [];
+    const counts = { total: 0, present: 0, breakOrLunch: 0, checkout: 0, leave: 0, absent: 0, pendingLeaves: 0 };
+
+    TEAM_DIRECTORY.forEach((u) => {
+      const userEntries = (allEntries || []).filter((e) => {
+        const uidMatch = e.userId && String(e.userId) === u.id;
+        const empMatch = e.empId && String(e.empId).toLowerCase() === u.empId.toLowerCase();
+        const nameMatch = e.memberName && String(e.memberName).toLowerCase() === u.name.toLowerCase();
+        return uidMatch || empMatch || nameMatch;
+      });
+      const dayEntries = userEntries.filter((e) => String(e.dateKey) === dateVal)
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+      let presentEntry = null;
+      let checkoutEntry = null;
+      let activeBreak = null;
+      let activeLunch = null;
+      let totalBreakMs = 0;
+      let totalLunchMs = 0;
+      let breakCount = 0;
+
+      dayEntries.forEach((e) => {
+        if (e.type === 'present' && !presentEntry) presentEntry = e;
+        if (e.type === 'checkout') checkoutEntry = e;
+        if (e.type === 'break') {
+          breakCount++;
+          if (e.endTimestamp) {
+            totalBreakMs += (Number(e.durationMs) || (new Date(e.endTimestamp) - new Date(e.timestamp)));
+            if (activeBreak && activeBreak.id === e.id) activeBreak = null;
+          } else {
+            activeBreak = e;
+          }
+        }
+        if (e.type === 'lunch') {
+          if (e.endTimestamp) {
+            totalLunchMs += (Number(e.durationMs) || (new Date(e.endTimestamp) - new Date(e.timestamp)));
+            if (activeLunch && activeLunch.id === e.id) activeLunch = null;
+          } else {
+            activeLunch = e;
+          }
+        }
+      });
+
+      const now = Date.now();
+      if (activeBreak) totalBreakMs += Math.max(0, now - new Date(activeBreak.timestamp).getTime());
+      if (activeLunch) totalLunchMs += Math.max(0, now - new Date(activeLunch.timestamp).getTime());
+      const grossMs = presentEntry ? Math.max(0, (checkoutEntry ? new Date(checkoutEntry.timestamp).getTime() : now) - new Date(presentEntry.timestamp).getTime()) : 0;
+      const netWorkMs = Math.max(0, grossMs - totalBreakMs - totalLunchMs);
+
+      const userLeaves = (allLeaves || []).filter((lv) => {
+        return (lv.userId && String(lv.userId) === u.id) || (lv.empId && String(lv.empId).toLowerCase() === u.empId.toLowerCase());
+      });
+      const activeLeave = userLeaves.find((lv) => dateVal >= lv.fromDate && dateVal <= lv.toDate && lv.approvalStatus !== 'rejected') || null;
+
+      let status = 'absent';
+      if (checkoutEntry) status = 'checkout';
+      else if (activeLunch) status = 'lunch';
+      else if (activeBreak) status = 'break';
+      else if (presentEntry) status = 'present';
+      else if (activeLeave) status = 'leave';
+
+      counts.total++;
+      if (status === 'present') counts.present++;
+      else if (status === 'break' || status === 'lunch') counts.breakOrLunch++;
+      else if (status === 'checkout') counts.checkout++;
+      else if (status === 'leave') counts.leave++;
+      else counts.absent++;
+
+      members.push({
+        user: { ...u, active: true },
+        today: { status, checkInAt: presentEntry ? presentEntry.timestamp : null, checkOutAt: checkoutEntry ? checkoutEntry.timestamp : null, breakCount, totalBreakMs, totalLunchMs, netWorkMs, todayLeave: activeLeave },
+        lunchSchedule: { start: '13:00', end: '13:45' },
+        breakCountConfigured: 2
+      });
+
+      userLeaves.forEach((lv) => {
+        if ((lv.approvalStatus || 'pending') === 'pending') counts.pendingLeaves++;
+        leaves.push({ userId: u.id, userName: u.name, empId: u.empId, department: u.department, avatarUrl: u.avatarUrl, waNumber: u.waNumber, email: u.email, leave: lv });
+      });
+    });
+
+    return { ok: true, dateKey: dateVal, counts, members, leaves, allEntries: allEntries || [], teamSettings: { teamName: COMPANY_NAME, adminName: 'Sakthi P (CEO)', adminWaNumber: '919500001755', adminEmail: 'sakthi@sangeethatax.com', scriptUrl: cloudSyncUrl, allowSelfSignup: false } };
+  }
+
   async function loadTeamOverview() {
     if (!currentUser || currentUser.role !== 'admin') return;
     const dateVal = document.getElementById('teamDateFilter').value || getDateKey();
     const banner = document.getElementById('vercelSyncBanner');
-    if (banner) banner.style.display = isTeamServer ? 'none' : 'flex';
+    const bannerText = document.getElementById('vercelSyncText');
+    const bannerCtrls = document.getElementById('vercelSyncControls');
 
     if (!isTeamServer) {
+      if (cloudSyncConnected) {
+        const cloudData = await cloudFetchOverview(dateVal);
+        if (cloudData) {
+          if (banner) {
+            banner.style.display = 'flex';
+            banner.style.background = '#e6f8f0';
+            banner.style.borderColor = '#059669';
+            banner.style.color = '#065f46';
+          }
+          if (bannerText) bannerText.innerHTML = '✅ <strong>Live Cloud Sync Active!</strong> Ella staff phones-la irundhu podura attendance inga real-time-a sync aagudhu.';
+          if (bannerCtrls) bannerCtrls.style.display = 'none';
+
+          const ov = buildTeamOverviewFromRows(dateVal, cloudData.entries || [], cloudData.leaves || []);
+          teamOverviewCache = ov;
+          renderTeamTab(ov);
+          const tbody = document.getElementById('teamActivityBody');
+          if (tbody) {
+            const memberId = (document.getElementById('admActivityMemberFilter') && document.getElementById('admActivityMemberFilter').value) || '';
+            const act = (cloudData.entries || []).filter((e) => !memberId || String(e.userId) === memberId)
+              .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)).slice(0, 100);
+            tbody.innerHTML = act.length === 0
+              ? '<tr><td colspan="4" class="empty-state">Cloud Sheet-la innum entries illa.</td></tr>'
+              : act.map((a) => `
+                <tr>
+                  <td><div class="member-cell">${renderAvatarHtml(a.memberName, a.empId, true)}<div><strong>${escapeHtml(a.memberName || 'Member')}</strong><div class="hint">${escapeHtml(a.empId || '')}</div></div></div></td>
+                  <td><span class="badge badge-${escapeHtml(a.type)}">${escapeHtml(a.actionLabel || a.type)}</span></td>
+                  <td style="font-family:var(--mono);font-size:0.76rem;white-space:nowrap;">${escapeHtml(formatDateTimeFull(a.timestamp))}</td>
+                  <td style="font-size:0.78rem;">${escapeHtml(a.note || '-')}</td>
+                </tr>`).join('');
+          }
+          return;
+        }
+      }
+
+      if (banner) {
+        banner.style.display = 'flex';
+        banner.style.background = '#fef3c7';
+        banner.style.borderColor = '#f59e0b';
+        banner.style.color = '#92400e';
+      }
+      if (bannerCtrls) bannerCtrls.style.display = 'flex';
       const localOv = buildLocalTeamOverview(dateVal);
       teamOverviewCache = localOv;
       renderTeamTab(localOv);
@@ -1472,6 +1706,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       return;
     }
 
+    if (banner) banner.style.display = 'none';
     try {
       const res = await apiFetch(`/api/team/overview?date=${encodeURIComponent(dateVal)}`);
       teamOverviewCache = res;
@@ -2475,6 +2710,23 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       showToast('History clear panniten.', 'success');
     });
 
+    document.getElementById('btnConnectCloudUrl').addEventListener('click', async () => {
+      const urlVal = document.getElementById('quickCloudUrlInput').value.trim();
+      if (!urlVal.startsWith('https://script.google.com/')) {
+        showToast('Valid https://script.google.com/.../exec URL paste pannunga!', 'warn');
+        return;
+      }
+      cloudSyncUrl = urlVal;
+      localStorage.setItem(CLOUD_URL_KEY, urlVal);
+      await detectCloudSync();
+      if (cloudSyncConnected) {
+        showToast('✅ Live Cloud Sync connected! Pulling team attendance...', 'success', 5000);
+        loadTeamOverview();
+      } else {
+        showToast('URL save aachu — Apps Script Deploy ("Anyone" access) check pannunga!', 'warn', 6000);
+      }
+    });
+
     // Team Admin Controls
     document.getElementById('teamDateFilter').addEventListener('change', loadTeamOverview);
     document.getElementById('btnTeamToday').addEventListener('click', () => {
@@ -2743,6 +2995,14 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       document.getElementById('topServerBadge').className = 'badge badge-warn';
     }
 
+    if (!isTeamServer) {
+      await detectCloudSync();
+      if (cloudSyncConnected) {
+        document.getElementById('topServerBadge').textContent = 'Live Cloud';
+        document.getElementById('topServerBadge').className = 'badge badge-ok';
+      }
+    }
+
     if (isTeamServer && authToken) {
       try {
         const me = await apiFetch('/api/me');
@@ -2774,13 +3034,13 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     setInterval(renderTimersOnly, 1000);
     setInterval(checkReminders, 5000);
     setInterval(() => {
-      if (isTeamServer && currentUser && currentUser.role === 'admin') {
+      if (currentUser && currentUser.role === 'admin' && (isTeamServer || cloudSyncConnected)) {
         const teamPanel = document.getElementById('tab-team');
         if (teamPanel && teamPanel.classList.contains('active')) {
           loadTeamOverview();
         }
       }
-    }, 10000);
+    }, 12000);
   }
 
   if (document.readyState === 'loading') {

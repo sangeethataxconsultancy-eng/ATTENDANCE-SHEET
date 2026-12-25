@@ -210,7 +210,7 @@ function createEmptyDb() {
     waMode: '1click',
     callmebotKey: '',
     mailMode: '1click',
-    scriptUrl: ''
+    scriptUrl: 'https://script.google.com/macros/s/AKfycbwcKcFXBuucPOm6uudJ_s5lsSkAt-LiAFy7-9Yc4IsfPNFg0nJdC4AhqwYvHy2IAUo/exec'
   };
 
   var db = {

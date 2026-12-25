@@ -128,12 +128,13 @@
   let syncTimer = null;
   let currentModalMsg = null;
   const CLOUD_URL_KEY = 'stx_cloud_sync_url_v1';
-  let cloudSyncUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+  const DEFAULT_CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwcKcFXBuucPOm6uudJ_s5lsSkAt-LiAFy7-9Yc4IsfPNFg0nJdC4AhqwYvHy2IAUo/exec';
+  let cloudSyncUrl = localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_SYNC_URL;
   let cloudSyncConnected = false;
   let cloudUseProxy = false;
 
   async function cloudPost(payload) {
-    if (isTeamServer || (!cloudUseProxy && !cloudSyncUrl)) return null;
+    if (!cloudUseProxy && !cloudSyncUrl) return null;
     try {
       const user = currentUser || {};
       const fullPayload = {
@@ -143,6 +144,13 @@
         empId: user.empId || '',
         workMode: user.workMode || ''
       };
+      if (isTeamServer) {
+        await apiFetch('/api/webhook', {
+          method: 'POST',
+          body: JSON.stringify({ url: cloudSyncUrl, payload: fullPayload, useTeamDefaults: true })
+        });
+        return { ok: true };
+      }
       if (cloudUseProxy) {
         const res = await fetch('/api/cloud', {
           method: 'POST',
@@ -1564,6 +1572,15 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     return { ok: true, dateKey: dateVal, counts, members, leaves, teamSettings: { teamName: COMPANY_NAME, adminName: 'Sakthi P (CEO)', adminWaNumber: '919500001755', adminEmail: 'sakthi@sangeethatax.com', allowSelfSignup: false } };
   }
 
+  function normalizeDateKey(val) {
+    if (!val) return '';
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) return getDateKey(dt);
+    return s.slice(0, 10);
+  }
+
   function buildTeamOverviewFromRows(dateVal, allEntries, allLeaves) {
     const members = [];
     const leaves = [];
@@ -1576,7 +1593,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         const nameMatch = e.memberName && String(e.memberName).toLowerCase() === u.name.toLowerCase();
         return uidMatch || empMatch || nameMatch;
       });
-      const dayEntries = userEntries.filter((e) => String(e.dateKey) === dateVal)
+      const dayEntries = userEntries.filter((e) => normalizeDateKey(e.dateKey) === dateVal)
         .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
       let presentEntry = null;
@@ -1618,7 +1635,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       const userLeaves = (allLeaves || []).filter((lv) => {
         return (lv.userId && String(lv.userId) === u.id) || (lv.empId && String(lv.empId).toLowerCase() === u.empId.toLowerCase());
       });
-      const activeLeave = userLeaves.find((lv) => dateVal >= lv.fromDate && dateVal <= lv.toDate && lv.approvalStatus !== 'rejected') || null;
+      const activeLeave = userLeaves.find((lv) => dateVal >= normalizeDateKey(lv.fromDate) && dateVal <= normalizeDateKey(lv.toDate) && lv.approvalStatus !== 'rejected') || null;
 
       let status = 'absent';
       if (checkoutEntry) status = 'checkout';
@@ -1642,8 +1659,9 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       });
 
       userLeaves.forEach((lv) => {
-        if ((lv.approvalStatus || 'pending') === 'pending') counts.pendingLeaves++;
-        leaves.push({ userId: u.id, userName: u.name, empId: u.empId, department: u.department, avatarUrl: u.avatarUrl, waNumber: u.waNumber, email: u.email, leave: lv });
+        const cleanLv = { ...lv, fromDate: normalizeDateKey(lv.fromDate), toDate: normalizeDateKey(lv.toDate) };
+        if ((cleanLv.approvalStatus || 'pending') === 'pending') counts.pendingLeaves++;
+        leaves.push({ userId: u.id, userName: u.name, empId: u.empId, department: u.department, avatarUrl: u.avatarUrl, waNumber: u.waNumber, email: u.email, leave: cleanLv });
       });
     });
 

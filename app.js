@@ -138,11 +138,11 @@
     try {
       const user = currentUser || {};
       const fullPayload = {
-        ...payload,
         userId: user.id || '',
         memberName: getDisplayName(user),
         empId: user.empId || '',
-        workMode: user.workMode || ''
+        workMode: user.workMode || '',
+        ...payload
       };
       if (isTeamServer) {
         await apiFetch('/api/webhook', {
@@ -180,9 +180,90 @@
     cloudPost({ action: 'sync_leave', leave, label, subject, message });
   }
 
+  let syncInFlight = false;
+
+  function matchesUserRow(row, user) {
+    if (!row || !user) return false;
+    if (row.userId && user.id && String(row.userId) === String(user.id)) return true;
+    if (row.empId && user.empId && String(row.empId).toLowerCase() === String(user.empId).toLowerCase()) return true;
+    if (row.memberName && user.name && String(row.memberName).toLowerCase() === String(user.name).toLowerCase()) return true;
+    return false;
+  }
+
+  function mergeById(localList, cloudList, isLeave) {
+    const map = {};
+    (Array.isArray(localList) ? localList : []).forEach((item) => {
+      if (item && item.id) map[item.id] = { ...item };
+    });
+    let changed = false;
+    (Array.isArray(cloudList) ? cloudList : []).forEach((cItem) => {
+      if (!cItem || !cItem.id) return;
+      const clean = isLeave
+        ? {
+            ...cItem,
+            fromDate: normalizeDateKey(cItem.fromDate),
+            toDate: normalizeDateKey(cItem.toDate),
+            approvalStatus: cItem.approvalStatus || 'pending'
+          }
+        : {
+            ...cItem,
+            dateKey: normalizeDateKey(cItem.dateKey),
+            durationMs: Number(cItem.durationMs) || 0,
+            endTimestamp: cItem.endTimestamp || null
+          };
+      const existing = map[cItem.id];
+      if (!existing) {
+        map[cItem.id] = clean;
+        changed = true;
+      } else if (isLeave) {
+        if (clean.approvalStatus && clean.approvalStatus !== existing.approvalStatus) {
+          map[cItem.id] = { ...existing, ...clean };
+          changed = true;
+        }
+      } else {
+        if (clean.endTimestamp && !existing.endTimestamp) {
+          map[cItem.id] = { ...existing, ...clean };
+          changed = true;
+        } else if (clean.durationMs && !existing.durationMs) {
+          map[cItem.id] = { ...existing, ...clean };
+          changed = true;
+        }
+      }
+    });
+    return { list: Object.keys(map).map((k) => map[k]), changed };
+  }
+
+  async function syncCurrentUserFromCloud(forceRender) {
+    if (!currentUser || !cloudSyncUrl || syncInFlight) return;
+    syncInFlight = true;
+    try {
+      const cloudData = await cloudFetchOverview('');
+      if (!cloudData || !cloudData.ok) return;
+
+      const myCloudEntries = (cloudData.entries || []).filter((e) => matchesUserRow(e, currentUser));
+      const myCloudLeaves = (cloudData.leaves || []).filter((lv) => matchesUserRow(lv, currentUser));
+
+      const mergedEntries = mergeById(state.entries, myCloudEntries, false);
+      const mergedLeaves = mergeById(state.leaves, myCloudLeaves, true);
+
+      if (mergedEntries.changed || mergedLeaves.changed) {
+        state.entries = mergedEntries.list;
+        state.leaves = mergedLeaves.list;
+        saveState(isTeamServer);
+        renderAll();
+      } else if (forceRender) {
+        renderAll();
+      }
+    } catch (err) {
+      console.warn('Cross-device sync warning:', err.message);
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
   async function cloudFetchOverview(dateVal) {
     try {
-      if (cloudUseProxy) {
+      if (cloudUseProxy && !isTeamServer) {
         const url = `/api/cloud?action=overview&date=${encodeURIComponent(dateVal)}${cloudSyncUrl ? '&url=' + encodeURIComponent(cloudSyncUrl) : ''}`;
         const res = await fetch(url);
         const data = await res.json().catch(() => null);
@@ -520,6 +601,8 @@
     } else {
       switchTab('dashboard');
     }
+    // Pull latest attendance & leaves for this login ID across all devices (phone <-> laptop)
+    syncCurrentUserFromCloud(true);
   }
 
   function showLoginScreen() {
@@ -2354,47 +2437,130 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
   }
 
   // ===== CSV Exports =====
+  function csvCell(v) {
+    return `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  }
+
   function exportCsv() {
     if (state.entries.length === 0) {
       showToast('Export panna history entries illa!', 'warn');
       return;
     }
-    const headers = ['Member', 'Type', 'Date', 'Start Time', 'End Time', 'Duration (min)', 'Note', 'WA Status', 'Mail Status'];
-    const csvEsc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const headers = ['Company', 'Member', 'Type', 'Date', 'Start Time', 'End Time', 'Duration (min)', 'Note', 'WA Status', 'Mail Status'];
     const who = getUserHeader();
     const rows = state.entries.map((e) => [
-      who, e.actionLabel, e.dateKey, formatTime12(e.timestamp, true),
+      COMPANY_NAME, who, e.actionLabel || e.type, normalizeDateKey(e.dateKey),
+      formatTime12(e.timestamp, true),
       e.endTimestamp ? formatTime12(e.endTimestamp, true) : '',
       e.durationMs ? Math.round(e.durationMs / 60000) : '',
       e.note || '', e.waStatus || '', e.mailStatus || ''
-    ].map(csvEsc).join(','));
+    ].map(csvCell).join(','));
 
-    downloadBlob([headers.join(','), ...rows].join('\r\n'), `attendance-${getDateKey()}.csv`);
+    downloadBlob([headers.join(','), ...rows].join('\r\n'), `sangeethatax-my-attendance-${getDateKey()}.csv`);
     showToast('CSV download aachu! ⬇️', 'success');
   }
 
   async function exportTeamCsv() {
+    // 1. Local Team Server mode
+    if (isTeamServer && authToken) {
+      try {
+        const res = await fetch('/api/team/export-csv', {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (!res.ok) throw new Error('Export failed');
+        const text = await res.text();
+        downloadBlob(text, `sangeethatax-team-attendance-${getDateKey()}.csv`);
+        showToast('Full Team CSV download aachu! ⬇️', 'success');
+        return;
+      } catch (err) {
+        console.warn('Server CSV fallback to browser:', err.message);
+      }
+    }
+
+    // 2. Vercel / Cloud Sheet mode — build CSV directly from live Google Sheet + local cache
     try {
-      const res = await fetch('/api/team/export-csv', {
-        headers: { Authorization: `Bearer ${authToken}` }
-      });
-      if (!res.ok) throw new Error('Export failed');
-      const text = await res.text();
-      downloadBlob(text, `team-attendance-${getDateKey()}.csv`);
+      let allEntries = [];
+      let allLeaves = [];
+      if (cloudSyncConnected) {
+        const cloudData = await cloudFetchOverview('');
+        if (cloudData) {
+          allEntries = Array.isArray(cloudData.entries) ? cloudData.entries : [];
+          allLeaves = Array.isArray(cloudData.leaves) ? cloudData.leaves : [];
+        }
+      }
+      if (allEntries.length === 0 && teamOverviewCache && Array.isArray(teamOverviewCache.allEntries)) {
+        allEntries = teamOverviewCache.allEntries;
+      }
+      if (allEntries.length === 0) {
+        TEAM_DIRECTORY.forEach((u) => {
+          const raw = localStorage.getItem(`${STORAGE_KEY}_${u.id}`);
+          const ud = raw ? mergeState(JSON.parse(raw)) : { entries: [], leaves: [] };
+          (ud.entries || []).forEach((e) => allEntries.push({ ...e, memberName: u.name, empId: u.empId, workMode: u.workMode }));
+          (ud.leaves || []).forEach((lv) => allLeaves.push({ ...lv, memberName: u.name, empId: u.empId }));
+        });
+      }
+
+      if (allEntries.length === 0 && allLeaves.length === 0) {
+        showToast('Export panna attendance entries innum illa!', 'warn');
+        return;
+      }
+
+      const headers = ['Company', 'Member Name', 'Employee ID', 'Work Mode', 'Event', 'Date', 'Start Time', 'End Time', 'Duration (min)', 'Note', 'WA Status', 'Mail Status'];
+      const rows = allEntries.map((e) => [
+        COMPANY_NAME,
+        e.memberName || '',
+        e.empId || '',
+        e.workMode || '',
+        e.actionLabel || e.type || '',
+        normalizeDateKey(e.dateKey),
+        e.timestamp ? formatTime12(e.timestamp, true) : '',
+        e.endTimestamp ? formatTime12(e.endTimestamp, true) : '',
+        e.durationMs ? Math.round(Number(e.durationMs) / 60000) : '',
+        e.note || '',
+        e.waStatus || '',
+        e.mailStatus || ''
+      ].map(csvCell).join(','));
+
+      // Append Leave records section if any exist
+      if (allLeaves.length > 0) {
+        rows.push('');
+        rows.push(['Company', 'Member Name', 'Employee ID', 'Leave Type', 'Duration', 'From Date', 'To Date', 'Reason', 'Status'].map(csvCell).join(','));
+        allLeaves.forEach((lv) => {
+          rows.push([
+            COMPANY_NAME,
+            lv.memberName || '',
+            lv.empId || '',
+            lv.type || '',
+            lv.duration || '',
+            normalizeDateKey(lv.fromDate),
+            normalizeDateKey(lv.toDate),
+            lv.reason || '',
+            lv.approvalStatus || 'pending'
+          ].map(csvCell).join(','));
+        });
+      }
+
+      downloadBlob([headers.join(','), ...rows].join('\r\n'), `sangeethatax-team-attendance-${getDateKey()}.csv`);
       showToast('Full Team CSV download aachu! ⬇️', 'success');
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(`CSV download error: ${err.message}`, 'error');
     }
   }
 
   function downloadBlob(text, filename) {
-    const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+    const bom = '\uFEFF'; // UTF-8 BOM so Microsoft Excel opens cleanly
+    const blob = new Blob([bom + text], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      try { document.body.removeChild(a); } catch (e) {}
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    }, 2500);
   }
 
   // ===== Navigation =====
@@ -2406,6 +2572,9 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabName));
     if (tabName === 'settings') populateSettingsForm();
     if (tabName === 'team') loadTeamOverview();
+    if (tabName === 'dashboard' || tabName === 'leave' || tabName === 'history') {
+      syncCurrentUserFromCloud(false);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2492,10 +2661,26 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         const lvId = lvDec.getAttribute('data-lv-id');
         const note = prompt(decision === 'approved' ? 'Optional approval note:' : 'Rejection reason (optional):', '') || '';
         try {
-          const res = await apiFetch(`/api/team/leaves/${encodeURIComponent(userId)}/${encodeURIComponent(lvId)}/decision`, {
-            method: 'POST',
-            body: JSON.stringify({ decision, note })
-          });
+          let res;
+          if (isTeamServer) {
+            res = await apiFetch(`/api/team/leaves/${encodeURIComponent(userId)}/${encodeURIComponent(lvId)}/decision`, {
+              method: 'POST',
+              body: JSON.stringify({ decision, note })
+            });
+          } else {
+            await cloudPost({ action: 'leave_decision', leaveId: lvId, decision, note, approvedBy: currentUser.name });
+            const member = TEAM_DIRECTORY.find((m) => m.id === userId) || { name: 'Member', waNumber: '', email: '' };
+            const lvItem = (teamOverviewCache && teamOverviewCache.leaves || []).find((x) => x.leave && x.leave.id === lvId);
+            const lvObj = lvItem ? lvItem.leave : { type: 'Leave', fromDate: getDateKey(), toDate: getDateKey() };
+            res = {
+              ok: true,
+              member,
+              leave: lvObj,
+              subject: `[${COMPANY_SHORT}] Leave ${decision.toUpperCase()} - ${member.name}`,
+              message: `🏢 *${COMPANY_NAME.toUpperCase()}*\n📅 *LEAVE ${decision.toUpperCase()}*\n👤 Member: ${member.name}\n📌 Type: ${lvObj.type}\n🗓️ Dates: ${lvObj.fromDate} → ${lvObj.toDate}${note ? '\n💬 Note: ' + note : ''}\n⏰ Time: ${formatDateTimeFull(new Date())}`,
+              notify: { waStatus: '1-click', mailStatus: '1-click' }
+            };
+          }
           const notify = res.notify || {};
           const waSent = notify.waStatus === 'sent';
           showToast(
@@ -2565,10 +2750,57 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         const action = admAttBtn.getAttribute('data-adm-att');
         const memberId = admAttBtn.getAttribute('data-mem-id');
         try {
-          const res = await apiFetch(`/api/team/members/${encodeURIComponent(memberId)}/attendance`, {
-            method: 'POST',
-            body: JSON.stringify({ action })
-          });
+          let res;
+          if (isTeamServer) {
+            res = await apiFetch(`/api/team/members/${encodeURIComponent(memberId)}/attendance`, {
+              method: 'POST',
+              body: JSON.stringify({ action })
+            });
+          } else {
+            const member = TEAM_DIRECTORY.find((m) => m.id === memberId) || { id: memberId, name: 'Member', empId: '', workMode: 'Work From Office', waNumber: '', email: '' };
+            const now = new Date();
+            const dateKey = getDateKey(now);
+            const labelMap = { present: 'Present (Check-In)', break_start: 'Break', break_end: 'Break', lunch_start: 'Lunch', lunch_end: 'Lunch', checkout: 'Check-Out' };
+            const typeMap = { present: 'present', break_start: 'break', break_end: 'break', lunch_start: 'lunch', lunch_end: 'lunch', checkout: 'checkout' };
+            let entry = {
+              id: uid(action === 'checkout' ? 'out' : (action.startsWith('break') ? 'brk' : (action.startsWith('lunch') ? 'lch' : 'att'))),
+              dateKey,
+              type: typeMap[action] || 'present',
+              actionLabel: labelMap[action] || action,
+              timestamp: now.toISOString(),
+              endTimestamp: null,
+              durationMs: 0,
+              note: `Marked by Admin (${currentUser.name})`,
+              waStatus: '1-click',
+              mailStatus: '1-click'
+            };
+            if (action === 'break_end' || action === 'lunch_end') {
+              const targetType = action === 'break_end' ? 'break' : 'lunch';
+              const allRows = (teamOverviewCache && teamOverviewCache.allEntries) || [];
+              const open = allRows.slice().reverse().find((r) => matchesUserRow(r, member) && normalizeDateKey(r.dateKey) === dateKey && r.type === targetType && !r.endTimestamp);
+              if (!open) throw new Error(`Active ${targetType} illa.`);
+              entry = {
+                ...open,
+                dateKey,
+                endTimestamp: now.toISOString(),
+                durationMs: Math.max(0, now.getTime() - new Date(open.timestamp).getTime())
+              };
+            }
+            const subject = `[${COMPANY_SHORT}] ${entry.actionLabel} - ${member.name}`;
+            const message = `🏢 *${COMPANY_NAME.toUpperCase()}*\n✅ *${entry.actionLabel.toUpperCase()}*\n👤 Member: ${member.name} (${member.empId})\n⏰ Time: ${formatDateTimeFull(now)}\n📌 Updated By: Admin (${currentUser.name})`;
+            await cloudPost({
+              action: 'sync_entry',
+              entry,
+              label: entry.actionLabel,
+              subject,
+              message,
+              userId: member.id,
+              memberName: member.name,
+              empId: member.empId,
+              workMode: member.workMode
+            });
+            res = { ok: true, entry, member, subject, message, notify: { waStatus: '1-click', mailStatus: '1-click' } };
+          }
           const notify = res.notify || {};
           const waSent = notify.waStatus === 'sent';
           showToast(
@@ -3052,13 +3284,24 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     setInterval(renderTimersOnly, 1000);
     setInterval(checkReminders, 5000);
     setInterval(() => {
-      if (currentUser && currentUser.role === 'admin' && (isTeamServer || cloudSyncConnected)) {
+      if (!currentUser) return;
+      const teamPanel = document.getElementById('tab-team');
+      if (currentUser.role === 'admin' && teamPanel && teamPanel.classList.contains('active') && (isTeamServer || cloudSyncConnected)) {
+        loadTeamOverview();
+      } else {
+        syncCurrentUserFromCloud(false);
+      }
+    }, 12000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentUser) {
+        syncCurrentUserFromCloud(false);
         const teamPanel = document.getElementById('tab-team');
-        if (teamPanel && teamPanel.classList.contains('active')) {
+        if (currentUser.role === 'admin' && teamPanel && teamPanel.classList.contains('active')) {
           loadTeamOverview();
         }
       }
-    }, 12000);
+    });
   }
 
   if (document.readyState === 'loading') {

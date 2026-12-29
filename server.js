@@ -171,7 +171,7 @@ var SANGEETHA_TEAM_SEED = [
     id: 'usr_stx_santhiya',
     name: 'Santhiya',
     empId: 'STX-003',
-    email: 'santhiya@sangeethatax.com',
+    email: 'santhiyagurubabu@gmail.com',
     department: 'Telesales',
     workMode: 'Work From Home',
     avatarUrl: './avatars/santhiya.jpg',
@@ -453,6 +453,7 @@ function findUserByLogin(identifier) {
   for (var i = 0; i < db.users.length; i++) {
     var u = db.users[i];
     if (normEmail(u.email) === q) return u;
+    if (u.id === 'usr_stx_santhiya' && (q === 'santhiyagurubabu@gmail.com' || q === 'santhiya@sangeethatax.com')) return u;
     if (u.empId && String(u.empId).trim().toLowerCase() === q) return u;
     if (qPhone.length >= 10) {
       var uPhone = cleanPhone(u.waNumber);

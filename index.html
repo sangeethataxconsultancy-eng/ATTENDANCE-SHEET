@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=17" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -1118,6 +1118,57 @@
     </nav>
   </div>
 
+  <!-- Check-Out Daily Activity Report Modal -->
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3 id="checkoutModalTitle">🏁 Check-Out &amp; Today's Work Update</h3>
+        <button class="modal-close" id="checkoutCloseBtn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="co-summary-strip" id="coSummaryStrip">
+        <div><span>Check-In</span><strong id="coInTime">--</strong></div>
+        <div><span>Break</span><strong id="coBreakTime">0 min</strong></div>
+        <div><span>Lunch</span><strong id="coLunchTime">0 min</strong></div>
+        <div><span>Net Work</span><strong id="coNetTime">0 min</strong></div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Quick Add Tags (Click panna add aagum):</label>
+        <div class="filter-row" id="coQuickChips">
+          <button type="button" class="chip" data-co-chip="Client calls done: ">+ Client Calls</button>
+          <button type="button" class="chip" data-co-chip="Customer follow-ups completed: ">+ Follow-ups</button>
+          <button type="button" class="chip" data-co-chip="Leads updated: ">+ Leads Update</button>
+          <button type="button" class="chip" data-co-chip="GST / Tax filing work: ">+ Tax / GST</button>
+          <button type="button" class="chip" data-co-chip="Digital marketing / Social media: ">+ Marketing</button>
+          <button type="button" class="chip" data-co-chip="IT / Website development: ">+ IT / Dev</button>
+          <button type="button" class="chip" data-co-chip="Customer support handled: ">+ Support</button>
+          <button type="button" class="chip" data-co-chip="Team meeting attended">+ Meeting</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="coActivitiesInput">📝 Innikku Panna Work / Activities <span class="hint">(Oru line-la oru activity podunga)</span></label>
+        <textarea id="coActivitiesInput" rows="4" placeholder="Example:&#10;Client calls 25 done&#10;Instagram post &amp; reel upload panniten&#10;5 customer queries solve panniten"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="coTomorrowInput">➡️ Pending / Tomorrow Plan <span class="hint">(Optional)</span></label>
+        <input type="text" id="coTomorrowInput" placeholder="e.g., Follow up 4 interested leads tomorrow morning" />
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>📲 Final WhatsApp Text Preview (Ready to Copy &amp; Paste):</label>
+        <div class="msg-preview-box" id="coPreviewBox" style="max-height:200px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="coCopyPreviewBtn" type="button">📋 Copy WhatsApp Text</button>
+        <button class="btn btn-checkout" id="coConfirmBtn" type="button">✅ Save Check-Out &amp; Send</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Message Preview & Dispatch Modal -->
   <div class="modal-backdrop" id="messageModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
@@ -1141,7 +1192,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./avatars-data.js?v=15"></script>
-  <script src="./app.js?v=15"></script>
+  <script src="./avatars-data.js?v=17"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>

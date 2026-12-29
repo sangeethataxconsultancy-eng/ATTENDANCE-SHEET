@@ -45,7 +45,8 @@
       id: 'usr_stx_santhiya',
       name: 'Santhiya',
       empId: 'STX-003',
-      email: 'santhiya@sangeethatax.com',
+      email: 'santhiyagurubabu@gmail.com',
+      altEmails: ['santhiya@sangeethatax.com'],
       department: 'Telesales',
       workMode: 'Work From Home',
       avatarUrl: './avatars/santhiya.jpg',
@@ -71,8 +72,10 @@
     if (!q) return null;
     for (const u of TEAM_DIRECTORY) {
       if (u.email.toLowerCase() === q) return { ...u };
+      if (Array.isArray(u.altEmails) && u.altEmails.some((ae) => ae.toLowerCase() === q)) return { ...u };
       if (u.empId.toLowerCase() === q) return { ...u };
       if (u.name.toLowerCase() === q) return { ...u };
+      if (q.includes(u.name.toLowerCase()) && q.length > u.name.length && u.email.toLowerCase().includes(q.split('@')[0])) return { ...u };
       if (qPhone.length >= 10 && cleanPhone(u.waNumber).slice(-10) === qPhone.slice(-10)) {
         return { ...u };
       }
@@ -184,9 +187,26 @@
 
   function matchesUserRow(row, user) {
     if (!row || !user) return false;
-    if (row.userId && user.id && String(row.userId) === String(user.id)) return true;
-    if (row.empId && user.empId && String(row.empId).toLowerCase() === String(user.empId).toLowerCase()) return true;
-    if (row.memberName && user.name && String(row.memberName).toLowerCase() === String(user.name).toLowerCase()) return true;
+    const rUid = String(row.userId || '').toLowerCase();
+    const rEmp = String(row.empId || '').toLowerCase();
+    const rName = String(row.memberName || '').toLowerCase();
+    const uId = String(user.id || '').toLowerCase();
+    const uEmp = String(user.empId || '').toLowerCase();
+    const uName = String(user.name || '').toLowerCase();
+    const uEmailPrefix = String(user.email || '').toLowerCase().split('@')[0];
+
+    if (rUid && uId && rUid === uId) return true;
+    if (rEmp && uEmp && rEmp === uEmp) return true;
+    if (rName && uName && rName === uName) return true;
+    // Match legacy fallback rows saved via personal Gmail (e.g., santhiyagurubabu -> Santhiya)
+    if (uName && uName.length >= 4) {
+      if (rName && rName.includes(uName)) return true;
+      if (rUid && rUid.startsWith('local_') && rUid.includes(uName)) return true;
+    }
+    if (uEmailPrefix && uEmailPrefix.length >= 5) {
+      if (rName && rName.includes(uEmailPrefix)) return true;
+      if (rUid && rUid.includes(uEmailPrefix)) return true;
+    }
     return false;
   }
 
@@ -852,20 +872,30 @@ ${data.scheduleLabel ? `🗓️ Slot: ${data.scheduleLabel}\n` : ''}📌 Status:
 ⏱️ Lunch Duration: ${formatDurationShort(data.durationMs)}${noteLine}`
         };
 
-      case 'checkout':
+      case 'checkout': {
+        const lines = Array.isArray(data.activities)
+          ? data.activities
+          : String(data.activitiesText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const activityBlock = lines.length > 0
+          ? `\n\n📝 *Innikku Panna Work / Activities:*\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`
+          : '';
+        const nextBlock = data.tomorrowPlan
+          ? `\n\n➡️ *Pending / Tomorrow Plan:*\n- ${data.tomorrowPlan}`
+          : '';
         return {
           label: 'Check-Out (Work Mudinchu)',
-          subject: `[${COMPANY_SHORT}] Check-Out Summary - ${who} (${formatDateShort(getDateKey(dt))})`,
+          subject: `[${COMPANY_SHORT}] Daily Work Report & Check-Out - ${who} (${formatDateShort(getDateKey(dt))})`,
           message:
-`${brandHeader}🏁 *ATTENDANCE UPDATE: CHECK-OUT*
+`${brandHeader}🏁 *DAILY WORK UPDATE & CHECK-OUT*
 👤 Name: ${who}
 📅 Date: ${dateStr}
 🟢 Check-In: ${data.checkInTime || '--'}
 🔴 Check-Out: ${timeStr}
 ☕ Total Break: ${formatDurationShort(data.totalBreakMs)} (${data.breakCount || 0}x)
 🍱 Total Lunch: ${formatDurationShort(data.totalLunchMs)}
-⏱️ Net Work Time: ${formatDurationShort(data.netWorkMs)}${noteLine}`
+⏱️ Net Work Time: ${formatDurationShort(data.netWorkMs)}${activityBlock}${nextBlock}${noteLine}`
         };
+      }
 
       case 'leave':
         return {
@@ -1346,15 +1376,83 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     }
   }
 
-  async function handleCheckout() {
+  function getCheckoutDraftPayload() {
+    const today = getTodaySummary();
+    const now = new Date();
+    const activitiesText = (document.getElementById('coActivitiesInput').value || '').trim();
+    const tomorrowPlan = (document.getElementById('coTomorrowInput').value || '').trim();
+    const quickNote = (document.getElementById('quickNoteInput').value || '').trim();
+    return buildEventMessage('checkout', {
+      timestamp: now,
+      checkInTime: today.presentEntry ? formatTime12(today.presentEntry.timestamp, true) : '--',
+      totalBreakMs: today.totalBreakMs,
+      totalLunchMs: today.totalLunchMs,
+      netWorkMs: today.netWorkMs,
+      breakCount: today.breakCount,
+      activitiesText,
+      tomorrowPlan,
+      note: quickNote
+    });
+  }
+
+  function updateCheckoutPreview() {
+    const box = document.getElementById('coPreviewBox');
+    if (!box) return;
+    box.textContent = getCheckoutDraftPayload().message;
+  }
+
+  function openCheckoutModal() {
     const today = getTodaySummary();
     if (!today.presentEntry) {
       showToast('Check-Out panna munnadi "Present Podu" click pannunga!', 'warn');
       return;
     }
     if (today.checkoutEntry) {
-      showToast('Innikku Check-Out already poditinga!', 'warn');
+      showToast('Innikku Check-Out already poditinga! History-la report copy pannalam.', 'warn');
       return;
+    }
+
+    document.getElementById('coInTime').textContent = formatTime12(today.presentEntry.timestamp, false);
+    document.getElementById('coBreakTime').textContent = `${formatDurationShort(today.totalBreakMs)} (${today.breakCount}x)`;
+    document.getElementById('coLunchTime').textContent = formatDurationShort(today.totalLunchMs);
+    document.getElementById('coNetTime').textContent = formatDurationShort(today.netWorkMs);
+
+    const draftKey = `stx_co_draft_${currentUser ? currentUser.id : 'local'}_${getDateKey()}`;
+    const savedDraft = localStorage.getItem(draftKey);
+    if (savedDraft) {
+      try {
+        const d = JSON.parse(savedDraft);
+        document.getElementById('coActivitiesInput').value = d.activities || '';
+        document.getElementById('coTomorrowInput').value = d.tomorrow || '';
+      } catch (e) {}
+    }
+
+    updateCheckoutPreview();
+    document.getElementById('checkoutModal').classList.add('open');
+  }
+
+  function closeCheckoutModal() {
+    document.getElementById('checkoutModal').classList.remove('open');
+  }
+
+  async function confirmCheckoutWithActivities() {
+    const today = getTodaySummary();
+    if (!today.presentEntry) {
+      showToast('Check-Out panna munnadi "Present Podu" click pannunga!', 'warn');
+      closeCheckoutModal();
+      return;
+    }
+    if (today.checkoutEntry) {
+      showToast('Innikku Check-Out already poditinga!', 'warn');
+      closeCheckoutModal();
+      return;
+    }
+
+    const activitiesText = (document.getElementById('coActivitiesInput').value || '').trim();
+    const tomorrowPlan = (document.getElementById('coTomorrowInput').value || '').trim();
+    if (!activitiesText) {
+      const ok = confirm('Innikku panna work / activity innum podala. Apdiyae Check-Out podanuma?');
+      if (!ok) return;
     }
 
     const now = new Date();
@@ -1362,15 +1460,18 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       const b = state.entries.find((e) => e.id === today.activeBreak.id);
       b.endTimestamp = now.toISOString();
       b.durationMs = Math.max(0, now.getTime() - new Date(b.timestamp).getTime());
+      cloudPushEntry(b, 'Break Ended', b.subject || 'Break Ended', b.message || '');
     }
     if (today.activeLunch) {
       const l = state.entries.find((e) => e.id === today.activeLunch.id);
       l.endTimestamp = now.toISOString();
       l.durationMs = Math.max(0, now.getTime() - new Date(l.timestamp).getTime());
+      cloudPushEntry(l, 'Lunch Ended', l.subject || 'Lunch Ended', l.message || '');
     }
 
     const updatedToday = getTodaySummary();
     const note = getQuickNote();
+    const lines = activitiesText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     const payload = buildEventMessage('checkout', {
       timestamp: now,
       checkInTime: formatTime12(updatedToday.presentEntry.timestamp, true),
@@ -1378,8 +1479,16 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       totalLunchMs: updatedToday.totalLunchMs,
       netWorkMs: updatedToday.netWorkMs,
       breakCount: updatedToday.breakCount,
+      activities: lines,
+      tomorrowPlan,
       note
     });
+
+    const summaryNoteParts = [];
+    if (lines.length > 0) summaryNoteParts.push(`Work: ${lines.join(' | ')}`);
+    if (tomorrowPlan) summaryNoteParts.push(`Tomorrow: ${tomorrowPlan}`);
+    if (note) summaryNoteParts.push(note);
+    if (summaryNoteParts.length === 0) summaryNoteParts.push(`Net work: ${formatDurationShort(updatedToday.netWorkMs)}`);
 
     const entry = {
       id: uid('out'),
@@ -1389,7 +1498,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       timestamp: now.toISOString(),
       endTimestamp: null,
       durationMs: updatedToday.netWorkMs,
-      note: note || `Net work: ${formatDurationShort(updatedToday.netWorkMs)}`,
+      note: summaryNoteParts.join(' • '),
       subject: payload.subject,
       message: payload.message,
       waStatus: 'pending',
@@ -1399,11 +1508,22 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     saveState(true);
     cloudPushEntry(entry, 'Check-Out', payload.subject, payload.message);
 
+    // Clear draft
+    const draftKey = `stx_co_draft_${currentUser ? currentUser.id : 'local'}_${getDateKey()}`;
+    localStorage.removeItem(draftKey);
+    document.getElementById('coActivitiesInput').value = '';
+    document.getElementById('coTomorrowInput').value = '';
+    closeCheckoutModal();
+
     const log = await dispatchNotification(payload, { meta: { type: 'checkout', dateKey: entry.dateKey } });
     entry.waStatus = log.waStatus;
     entry.mailStatus = log.mailStatus;
     saveState(true);
     renderAll();
+  }
+
+  async function handleCheckout() {
+    openCheckoutModal();
   }
 
   async function handleSendDailySummary() {
@@ -1670,12 +1790,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     const counts = { total: 0, present: 0, breakOrLunch: 0, checkout: 0, leave: 0, absent: 0, pendingLeaves: 0 };
 
     TEAM_DIRECTORY.forEach((u) => {
-      const userEntries = (allEntries || []).filter((e) => {
-        const uidMatch = e.userId && String(e.userId) === u.id;
-        const empMatch = e.empId && String(e.empId).toLowerCase() === u.empId.toLowerCase();
-        const nameMatch = e.memberName && String(e.memberName).toLowerCase() === u.name.toLowerCase();
-        return uidMatch || empMatch || nameMatch;
-      });
+      const userEntries = (allEntries || []).filter((e) => matchesUserRow(e, u));
       const dayEntries = userEntries.filter((e) => normalizeDateKey(e.dateKey) === dateVal)
         .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
@@ -1715,9 +1830,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       const grossMs = presentEntry ? Math.max(0, (checkoutEntry ? new Date(checkoutEntry.timestamp).getTime() : now) - new Date(presentEntry.timestamp).getTime()) : 0;
       const netWorkMs = Math.max(0, grossMs - totalBreakMs - totalLunchMs);
 
-      const userLeaves = (allLeaves || []).filter((lv) => {
-        return (lv.userId && String(lv.userId) === u.id) || (lv.empId && String(lv.empId).toLowerCase() === u.empId.toLowerCase());
-      });
+      const userLeaves = (allLeaves || []).filter((lv) => matchesUserRow(lv, u));
       const activeLeave = userLeaves.find((lv) => dateVal >= normalizeDateKey(lv.fromDate) && dateVal <= normalizeDateKey(lv.toDate) && lv.approvalStatus !== 'rejected') || null;
 
       let status = 'absent';
@@ -3207,6 +3320,35 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       state.settings.name = document.getElementById('cfgName').value.trim();
       saveState();
       dispatchNotification(buildEventMessage('test', { timestamp: new Date() }), { only: 'mail' });
+    });
+
+    // Check-Out Activity Modal bindings
+    const saveCoDraft = () => {
+      const draftKey = `stx_co_draft_${currentUser ? currentUser.id : 'local'}_${getDateKey()}`;
+      localStorage.setItem(draftKey, JSON.stringify({
+        activities: document.getElementById('coActivitiesInput').value,
+        tomorrow: document.getElementById('coTomorrowInput').value
+      }));
+      updateCheckoutPreview();
+    };
+    document.getElementById('coActivitiesInput').addEventListener('input', saveCoDraft);
+    document.getElementById('coTomorrowInput').addEventListener('input', saveCoDraft);
+    document.querySelectorAll('[data-co-chip]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const ta = document.getElementById('coActivitiesInput');
+        const txt = chip.getAttribute('data-co-chip');
+        ta.value = ta.value.trim() ? `${ta.value.trim()}\n${txt}` : txt;
+        ta.focus();
+        saveCoDraft();
+      });
+    });
+    document.getElementById('coCopyPreviewBtn').addEventListener('click', () => {
+      copyText(getCheckoutDraftPayload().message);
+    });
+    document.getElementById('coConfirmBtn').addEventListener('click', confirmCheckoutWithActivities);
+    document.getElementById('checkoutCloseBtn').addEventListener('click', closeCheckoutModal);
+    document.getElementById('checkoutModal').addEventListener('click', (e) => {
+      if (e.target.id === 'checkoutModal') closeCheckoutModal();
     });
 
     // Modal

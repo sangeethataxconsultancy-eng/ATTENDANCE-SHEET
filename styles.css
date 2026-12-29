@@ -1518,6 +1518,40 @@ tr:hover td {
   font-size: 0.78rem;
 }
 
+.co-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.co-summary-strip span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.co-summary-strip strong {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  color: var(--primary);
+  margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+  .co-summary-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .user-meta {
   min-width: 0;
   flex: 1;

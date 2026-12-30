@@ -6,6 +6,7 @@
   const STORAGE_KEY = 'timetrack_attendance_v1';
   const TOKEN_KEY = 'timetrack_auth_token_v1';
   const LOCAL_USER_KEY = 'timetrack_local_user_v1';
+  const CLOUD_MEMBERS_KEY = 'stx_cloud_members_v1';
 
   const TEAM_DIRECTORY = [
     {
@@ -17,7 +18,8 @@
       workMode: 'Work From Office',
       avatarUrl: './avatars/sakthi.jpg',
       waNumber: '919500001755',
-      role: 'admin'
+      role: 'admin',
+      active: true
     },
     {
       id: 'usr_stx_sowmya',
@@ -28,7 +30,8 @@
       workMode: 'Work From Home',
       avatarUrl: './avatars/sowmya.jpg',
       waNumber: '919360190776',
-      role: 'member'
+      role: 'member',
+      active: true
     },
     {
       id: 'usr_stx_krishnapriya',
@@ -39,44 +42,67 @@
       workMode: 'Work From Office',
       avatarUrl: './avatars/krishnapriya.jpg',
       waNumber: '919884938823',
-      role: 'member'
+      role: 'member',
+      active: true
     },
     {
       id: 'usr_stx_santhiya',
       name: 'Santhiya',
       empId: 'STX-003',
-      email: 'santhiyagurubabu@gmail.com',
-      altEmails: ['santhiya@sangeethatax.com'],
+      email: 'santhiya@sangeethatax.com',
+      altEmails: ['santhiyagurubabu@gmail.com'],
       department: 'Telesales',
       workMode: 'Work From Home',
       avatarUrl: './avatars/santhiya.jpg',
       waNumber: '919344931755',
-      role: 'member'
+      role: 'member',
+      active: true
     }
   ];
 
-  function getDisplayName(user, fallbackIdentifier) {
-    const rawName = (user && (user.name || user.full_name)) || localStorage.getItem('userName') || '';
-    if (rawName && rawName.trim() && rawName.trim().toLowerCase() !== 'offline user') {
-      return rawName.trim();
+  function loadExtraMembers() {
+    try {
+      const raw = localStorage.getItem(CLOUD_MEMBERS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
     }
-    const email = (user && user.email) || fallbackIdentifier || '';
-    if (email && email.includes('@')) return email.split('@')[0];
-    if (fallbackIdentifier && fallbackIdentifier.trim()) return fallbackIdentifier.trim();
-    return 'Team Member';
+  }
+
+  function saveExtraMembers(list) {
+    try {
+      localStorage.setItem(CLOUD_MEMBERS_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function getAllAuthorizedMembers() {
+    const map = {};
+    TEAM_DIRECTORY.forEach((u) => {
+      map[u.id] = { ...u, active: u.active !== false };
+    });
+    loadExtraMembers().forEach((m) => {
+      if (!m || !m.id || !m.email) return;
+      const isAct = !(m.active === false || String(m.active).toLowerCase() === 'false');
+      if (map[m.id]) {
+        map[m.id] = { ...map[m.id], ...m, active: isAct };
+      } else {
+        map[m.id] = { ...m, active: isAct };
+      }
+    });
+    return Object.keys(map).map((k) => map[k]);
   }
 
   function findDirectoryUser(identifier) {
     const q = String(identifier || '').trim().toLowerCase();
     const qPhone = cleanPhone(q);
     if (!q) return null;
-    for (const u of TEAM_DIRECTORY) {
-      if (u.email.toLowerCase() === q) return { ...u };
+    const all = getAllAuthorizedMembers();
+    for (const u of all) {
+      if (u.email && u.email.toLowerCase() === q) return { ...u };
       if (Array.isArray(u.altEmails) && u.altEmails.some((ae) => ae.toLowerCase() === q)) return { ...u };
-      if (u.empId.toLowerCase() === q) return { ...u };
-      if (u.name.toLowerCase() === q) return { ...u };
-      if (q.includes(u.name.toLowerCase()) && q.length > u.name.length && u.email.toLowerCase().includes(q.split('@')[0])) return { ...u };
-      if (qPhone.length >= 10 && cleanPhone(u.waNumber).slice(-10) === qPhone.slice(-10)) {
+      if (u.empId && u.empId.toLowerCase() === q) return { ...u };
+      if (qPhone.length >= 10 && u.waNumber && cleanPhone(u.waNumber).slice(-10) === qPhone.slice(-10)) {
         return { ...u };
       }
     }
@@ -645,6 +671,28 @@
     }
   }
 
+  function getDisplayName(user, fallbackIdentifier) {
+    const rawName = (user && (user.name || user.full_name)) || localStorage.getItem('userName') || '';
+    if (rawName && rawName.trim() && rawName.trim().toLowerCase() !== 'offline user') {
+      return rawName.trim();
+    }
+    const email = (user && user.email) || fallbackIdentifier || '';
+    if (email && email.includes('@')) return email.split('@')[0];
+    if (fallbackIdentifier && fallbackIdentifier.trim()) return fallbackIdentifier.trim();
+    return 'Team Member';
+  }
+
+  async function refreshCloudMembersAllowlist() {
+    if (!cloudSyncUrl) return;
+    try {
+      const res = await fetch(`${cloudSyncUrl}?action=members`);
+      const data = await res.json().catch(() => null);
+      if (data && data.ok && Array.isArray(data.members) && data.members.length > 0) {
+        saveExtraMembers(data.members);
+      }
+    } catch (e) {}
+  }
+
   async function handleLoginSubmit(e) {
     e.preventDefault();
     showAuthError('');
@@ -652,30 +700,36 @@
     const password = document.getElementById('loginPassword').value;
 
     if (!isTeamServer) {
-      // Static / Vercel mode: resolve real team profile instead of "Offline User"
-      const matched = findDirectoryUser(identifier);
-      const fallbackUser = matched || {
-        id: 'local_' + (cleanPhone(identifier) || identifier.toLowerCase().replace(/[^a-z0-9]/g, '_')),
-        name: getDisplayName(null, identifier),
-        empId: '',
-        email: identifier.includes('@') ? identifier : '',
-        waNumber: cleanPhone(identifier).length >= 10 ? cleanPhone(identifier) : '',
-        role: 'member',
-        workMode: 'Work From Office'
-      };
-      const storeKey = `${STORAGE_KEY}_${fallbackUser.id}`;
-      const raw = localStorage.getItem(storeKey) || localStorage.getItem(STORAGE_KEY);
+      // Strictly check authorized SangeethaTax allowlist (+ Admin-added Cloud members)
+      let matched = findDirectoryUser(identifier);
+      if (!matched && cloudSyncUrl) {
+        await refreshCloudMembersAllowlist();
+        matched = findDirectoryUser(identifier);
+      }
+
+      if (!matched) {
+        showAuthError('❌ Access Denied! Indha Email ID / Number authorize aagala. Only SangeethaTax team accounts & Admin add panna members mattum login panna mudiyum.');
+        return;
+      }
+
+      if (matched.active === false || String(matched.active).toLowerCase() === 'false') {
+        showAuthError('❌ Indha account disabled-la irrukku. Admin (Sakthi P)-ah contact pannunga.');
+        return;
+      }
+
+      const storeKey = `${STORAGE_KEY}_${matched.id}`;
+      const raw = localStorage.getItem(storeKey);
       const localData = raw ? JSON.parse(raw) : clone(DEFAULT_STATE);
       localData.settings = localData.settings || {};
-      localData.settings.name = fallbackUser.name;
-      if (fallbackUser.email) localData.settings.email = fallbackUser.email;
-      if (fallbackUser.waNumber) localData.settings.waNumber = fallbackUser.waNumber;
+      localData.settings.name = matched.name;
+      if (matched.email) localData.settings.email = matched.email;
+      if (matched.waNumber) localData.settings.waNumber = matched.waNumber;
 
-      localStorage.setItem('userName', fallbackUser.name);
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(fallbackUser));
+      localStorage.setItem('userName', matched.name);
+      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(matched));
       document.getElementById('loginPassword').value = '';
-      enterApp(fallbackUser, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
-      showToast(`Vanakkam ${fallbackUser.name}! Login success ✅`, 'success');
+      enterApp(matched, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
+      showToast(`Vanakkam ${matched.name}! Login success ✅`, 'success');
       return;
     }
 
@@ -1799,7 +1853,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     const leaves = [];
     const counts = { total: 0, present: 0, breakOrLunch: 0, checkout: 0, leave: 0, absent: 0, pendingLeaves: 0 };
 
-    TEAM_DIRECTORY.forEach((u) => {
+    getAllAuthorizedMembers().forEach((u) => {
       const userEntries = (allEntries || []).filter((e) => matchesUserRow(e, u));
       const dayEntries = userEntries.filter((e) => normalizeDateKey(e.dateKey) === dateVal)
         .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
@@ -1885,6 +1939,9 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       if (cloudSyncConnected) {
         const cloudData = await cloudFetchOverview(dateVal);
         if (cloudData) {
+          if (Array.isArray(cloudData.members) && cloudData.members.length > 0) {
+            saveExtraMembers(cloudData.members);
+          }
           if (banner) {
             banner.style.display = 'flex';
             banner.style.background = '#e6f8f0';
@@ -2862,11 +2919,22 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         const id = toggleActiveBtn.getAttribute('data-toggle-active');
         const active = toggleActiveBtn.getAttribute('data-next-active') === 'true';
         try {
-          await apiFetch(`/api/team/members/${encodeURIComponent(id)}`, {
-            method: 'PUT',
-            body: JSON.stringify({ active })
-          });
-          showToast(active ? 'Member enabled!' : 'Member disabled!', 'success');
+          let updatedUser = getAllAuthorizedMembers().find((m) => m.id === id);
+          if (isTeamServer) {
+            const res = await apiFetch(`/api/team/members/${encodeURIComponent(id)}`, {
+              method: 'PUT',
+              body: JSON.stringify({ active })
+            });
+            if (res && res.user) updatedUser = res.user;
+          }
+          if (updatedUser) {
+            updatedUser.active = active;
+            const extra = loadExtraMembers().filter((m) => m.id !== id);
+            extra.push(updatedUser);
+            saveExtraMembers(extra);
+            if (cloudSyncUrl) await cloudPost({ action: 'sync_member', member: updatedUser });
+          }
+          showToast(active ? 'Member enabled!' : 'Member disabled! (Login blocked)', 'success');
           loadTeamOverview();
         } catch (err) {
           showToast(err.message, 'error');
@@ -2966,8 +3034,12 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         const name = delMemBtn.getAttribute('data-mem-name');
         if (!confirm(`${name} account permanently delete pannanuma?`)) return;
         try {
-          await apiFetch(`/api/team/members/${encodeURIComponent(id)}`, { method: 'DELETE' });
-          showToast(`${name} deleted.`, 'success');
+          if (isTeamServer) {
+            await apiFetch(`/api/team/members/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          }
+          saveExtraMembers(loadExtraMembers().filter((m) => m.id !== id));
+          if (cloudSyncUrl) await cloudPost({ action: 'delete_member', memberId: id });
+          showToast(`${name} deleted! (Login blocked)`, 'success');
           loadTeamOverview();
         } catch (err) {
           showToast(err.message, 'error');
@@ -3168,22 +3240,40 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
     document.getElementById('addMemberForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const newMember = {
+        name: document.getElementById('memName').value.trim(),
+        empId: document.getElementById('memEmpId').value.trim(),
+        email: document.getElementById('memEmail').value.trim().toLowerCase(),
+        department: document.getElementById('memDept').value.trim(),
+        workMode: document.getElementById('memWorkMode').value,
+        waNumber: cleanPhone(document.getElementById('memWa').value),
+        role: document.getElementById('memRole').value,
+        password: document.getElementById('memPassword').value,
+        active: true
+      };
+      if (!newMember.name || !newMember.email) {
+        showToast('Name & Email ID required!', 'warn');
+        return;
+      }
       try {
-        await apiFetch('/api/team/members', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: document.getElementById('memName').value.trim(),
-            empId: document.getElementById('memEmpId').value.trim(),
-            email: document.getElementById('memEmail').value.trim(),
-            department: document.getElementById('memDept').value.trim(),
-            workMode: document.getElementById('memWorkMode').value,
-            waNumber: cleanPhone(document.getElementById('memWa').value),
-            role: document.getElementById('memRole').value,
-            password: document.getElementById('memPassword').value
-          })
-        });
+        let createdUser = { ...newMember, id: uid('usr'), createdAt: new Date().toISOString() };
+        delete createdUser.password;
+        if (isTeamServer) {
+          const res = await apiFetch('/api/team/members', {
+            method: 'POST',
+            body: JSON.stringify(newMember)
+          });
+          if (res && res.user) createdUser = res.user;
+        }
+        // Always sync newly added member into Cloud Members allowlist so they can log in on Vercel too!
+        const extra = loadExtraMembers().filter((m) => m.id !== createdUser.id && String(m.email).toLowerCase() !== createdUser.email.toLowerCase());
+        extra.push(createdUser);
+        saveExtraMembers(extra);
+        if (cloudSyncUrl) {
+          await cloudPost({ action: 'sync_member', member: createdUser });
+        }
         e.target.reset();
-        showToast('Pudhu member account create panniten! 🎉', 'success');
+        showToast(`${createdUser.name} (${createdUser.email}) added! Ippo indha Email login-la accept aagum ✅`, 'success', 6000);
         loadTeamOverview();
       } catch (err) {
         showToast(err.message, 'error');
@@ -3461,10 +3551,18 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     } else if (!isTeamServer && localStorage.getItem(LOCAL_USER_KEY)) {
       try {
         const savedUser = JSON.parse(localStorage.getItem(LOCAL_USER_KEY));
-        const storeKey = `${STORAGE_KEY}_${savedUser.id}`;
-        const raw = localStorage.getItem(storeKey) || localStorage.getItem(STORAGE_KEY);
-        const localData = raw ? JSON.parse(raw) : clone(DEFAULT_STATE);
-        enterApp(savedUser, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
+        // Strictly reject stale unauthorized cached sessions!
+        const verified = findDirectoryUser(savedUser.email || savedUser.empId || savedUser.waNumber);
+        if (!verified || verified.active === false) {
+          localStorage.removeItem(LOCAL_USER_KEY);
+          localStorage.removeItem('userName');
+          showLoginScreen();
+        } else {
+          const storeKey = `${STORAGE_KEY}_${verified.id}`;
+          const raw = localStorage.getItem(storeKey);
+          const localData = raw ? JSON.parse(raw) : clone(DEFAULT_STATE);
+          enterApp(verified, localData, { teamName: COMPANY_NAME, allowSelfSignup: false });
+        }
       } catch (err) {
         localStorage.removeItem(LOCAL_USER_KEY);
         showLoginScreen();

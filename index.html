@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -620,7 +620,7 @@
               </div>
             </div>
 
-            <div class="stats-row" style="grid-template-columns:repeat(5, 1fr);">
+            <div class="stats-row" style="grid-template-columns:repeat(6, 1fr);">
               <div class="stat-box">
                 <div class="stat-label">Total Members</div>
                 <div class="stat-value" id="tmStatTotal">0</div>
@@ -632,6 +632,10 @@
               <div class="stat-box">
                 <div class="stat-label">Break / Lunch</div>
                 <div class="stat-value" style="color:var(--break);" id="tmStatBreak">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Checked Out</div>
+                <div class="stat-value" style="color:var(--checkout);" id="tmStatCheckout">0</div>
               </div>
               <div class="stat-box">
                 <div class="stat-label">On Leave</div>
@@ -649,7 +653,7 @@
                   <tr>
                     <th>Member</th>
                     <th>Status</th>
-                    <th>Check-In / Net</th>
+                    <th>In / Out / Net</th>
                     <th>Break / Lunch</th>
                     <th>Admin Quick Track</th>
                     <th>Contact</th>
@@ -1192,7 +1196,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./avatars-data.js?v=17"></script>
-  <script src="./app.js?v=17"></script>
+  <script src="./avatars-data.js?v=18"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>

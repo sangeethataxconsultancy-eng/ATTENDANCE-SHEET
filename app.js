@@ -1997,16 +1997,19 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     document.getElementById('tmStatTotal').textContent = c.total || 0;
     document.getElementById('tmStatPresent').textContent = c.present || 0;
     document.getElementById('tmStatBreak').textContent = c.breakOrLunch || 0;
+    const coStatEl = document.getElementById('tmStatCheckout');
+    if (coStatEl) coStatEl.textContent = c.checkout || 0;
     document.getElementById('tmStatLeave').textContent = c.leave || 0;
     document.getElementById('tmStatPending').textContent = c.pendingLeaves || 0;
 
-    // Live status table with Admin Quick Track actions
+    // Live status table with Admin Quick Track actions & exact Check-Out time
     const tbody = document.getElementById('teamStatusBody');
     const membersList = data.members || [];
     tbody.innerHTML = membersList.map((m) => {
       const u = m.user;
       const t = m.today;
       const checkInTxt = t.checkInAt ? formatTime12(t.checkInAt, false) : '--';
+      const checkOutTxt = t.checkOutAt ? formatTime12(t.checkOutAt, false) : '--';
       const brkTxt = `${formatDurationShort(t.totalBreakMs)} / ${formatDurationShort(t.totalLunchMs)}`;
       const netTxt = t.checkInAt ? formatDurationShort(t.netWorkMs) : '--';
       const pingText = `🏢 *${teamMeta.teamName || COMPANY_NAME}*\nHi ${u.name}, attendance update pannunga (${formatDateShort(data.dateKey)}).`;
@@ -2027,7 +2030,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
         quickBtns += `<button class="btn btn-xs btn-lunch" type="button" data-adm-att="lunch_end" data-mem-id="${escapeHtml(u.id)}">End Lunch</button>`;
       }
       if (t.status === 'checkout') {
-        quickBtns = '<span class="hint">Day Done ✓</span>';
+        quickBtns = `<span class="badge badge-checkout" style="font-family:var(--mono);">Out: ${escapeHtml(checkOutTxt)}</span>`;
       }
 
       const wm = u.workMode === 'Work From Home'
@@ -2044,8 +2047,12 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
               </div>
             </div>
           </td>
-          <td>${statusLabelTeam(t.status)}${t.todayLeave ? `<div class="hint">${escapeHtml(t.todayLeave.type)}</div>` : ''}</td>
-          <td style="font-family:var(--mono);font-size:0.78rem;">${escapeHtml(checkInTxt)}<div class="hint">Net: ${escapeHtml(netTxt)}</div></td>
+          <td>${statusLabelTeam(t.status)}${t.checkOutAt ? `<div class="hint" style="color:var(--checkout);font-family:var(--mono);font-weight:700;">Out: ${escapeHtml(checkOutTxt)}</div>` : ''}${t.todayLeave ? `<div class="hint">${escapeHtml(t.todayLeave.type)}</div>` : ''}</td>
+          <td style="font-family:var(--mono);font-size:0.78rem;white-space:nowrap;">
+            <div style="color:var(--present);font-weight:700;">In: ${escapeHtml(checkInTxt)}</div>
+            <div style="color:${t.checkOutAt ? 'var(--checkout)' : 'var(--text-muted)'};font-weight:700;">Out: ${escapeHtml(checkOutTxt)}</div>
+            <div class="hint">Net: ${escapeHtml(netTxt)}</div>
+          </td>
           <td style="font-size:0.78rem;">${escapeHtml(brkTxt)}</td>
           <td><div class="admin-quick-btns">${quickBtns}</div></td>
           <td>

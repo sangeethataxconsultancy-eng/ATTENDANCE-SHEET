@@ -1392,11 +1392,19 @@ function handleApi(req, res, pathname) {
           checkout: 'CHECK-OUT'
         };
         var attSubject = '[SangeethaTax] ' + createdEntry.actionLabel + ' - ' + attUser.name;
+        var updatedSum = computeDaySummary(ud, dateKey);
+        var timeLines = action === 'checkout'
+          ? ('🟢 Check-In: ' + (updatedSum.checkInAt ? formatIstStamp(updatedSum.checkInAt) : '--') + '\n' +
+             '🔴 Check-Out: ' + formatIstStamp(createdEntry.timestamp) + '\n' +
+             '☕ Total Break: ' + Math.round((updatedSum.totalBreakMs || 0) / 60000) + ' min\n' +
+             '🍱 Total Lunch: ' + Math.round((updatedSum.totalLunchMs || 0) / 60000) + ' min\n' +
+             '⏱️ Net Work: ' + Math.round((updatedSum.netWorkMs || 0) / 60000) + ' min\n')
+          : ('⏰ Time: ' + formatIstStamp(createdEntry.timestamp) + '\n' +
+             (createdEntry.durationMs ? ('⏱️ Duration: ' + Math.round(createdEntry.durationMs / 60000) + ' min\n') : ''));
         var attMsg = '🏢 *' + (db.teamSettings.teamName || COMPANY_NAME).toUpperCase() + '*\n' +
                      '✅ *' + (attLabelMap[action] || createdEntry.actionLabel.toUpperCase()) + '*\n' +
                      '👤 Member: ' + attUser.name + ' (' + (attUser.empId || '') + ' • ' + (attUser.workMode || 'WFO') + ')\n' +
-                     '⏰ Time: ' + formatIstStamp(createdEntry.timestamp) + '\n' +
-                     (createdEntry.durationMs ? ('⏱️ Duration: ' + Math.round(createdEntry.durationMs / 60000) + ' min\n') : '') +
+                     timeLines +
                      '📌 Updated By: ' + currentUser.name;
 
         autoDispatchTeamMessage(createdEntry.actionLabel, attSubject, attMsg, attUser, function (notify) {

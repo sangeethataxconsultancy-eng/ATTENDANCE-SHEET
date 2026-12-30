@@ -135,6 +135,7 @@
   let cloudSyncUrl = localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_SYNC_URL;
   let cloudSyncConnected = false;
   let cloudUseProxy = false;
+  let cloudAutoWaCount = 0;
 
   async function cloudPost(payload) {
     if (!cloudUseProxy && !cloudSyncUrl) return null;
@@ -310,6 +311,7 @@
           if (data && data.connected) {
             cloudUseProxy = true;
             cloudSyncConnected = true;
+            cloudAutoWaCount = Number(data.autoWaCount) || 0;
             return;
           }
         }
@@ -322,6 +324,7 @@
         if (data && data.ok) {
           cloudSyncConnected = true;
           cloudUseProxy = false;
+          cloudAutoWaCount = Number(data.autoWaCount) || 0;
         }
       } catch (e) {}
     }
@@ -1076,8 +1079,15 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     }
 
     // Optional copy to Team Admin WhatsApp (server-injected secret)
-    if (!forceChannel && isTeamServer && s.notifyTeamLead && teamMeta.hasTeamWaKey && currentUser && currentUser.role !== 'admin') {
+    if (!forceChannel && isTeamServer && s.notifyTeamLead && teamMeta.hasTeamWaKey) {
       sendWhatsAppCallMeBot('', '', payload.message, true).catch(() => {});
+    }
+
+    // If cloud Apps Script already has BOTH WhatsApp keys active, skip manual popup & mark auto-sent!
+    const cloudAutoWaActive = !forceChannel && cloudAutoWaCount > 0;
+    if (cloudAutoWaActive && waStatus === '1-click') {
+      waStatus = 'sent';
+      waDetail = `Auto-sent to ${cloudAutoWaCount} WhatsApp number${cloudAutoWaCount > 1 ? 's' : ''} (9500001755 / 9360190776)`;
     }
 
     const logItem = {
@@ -1110,7 +1120,7 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       showToast(`${payload.label} saved! Exact time message ready. 📨`, 'success');
     }
 
-    if (!silentPopup && (s.showPopup || waStatus === 'failed' || mailStatus === 'failed')) {
+    if (!silentPopup && !cloudAutoWaActive && (s.showPopup || waStatus === 'failed' || mailStatus === 'failed')) {
       openMessageModal(logItem);
     }
 
@@ -3197,8 +3207,25 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
 
     document.getElementById('teamSettingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const waRecipients = readTeamWaRecipients();
+      // Always save keys to Cloud Apps Script too so Vercel + all phones auto-send!
+      if (cloudSyncUrl && waRecipients.some((r) => r.callmebotKey)) {
+        try {
+          await cloudPost({
+            action: 'save_wa_keys',
+            phone1: waRecipients[0] ? waRecipients[0].phone : '919500001755',
+            key1: waRecipients[0] ? waRecipients[0].callmebotKey : '',
+            phone2: waRecipients[1] ? waRecipients[1].phone : '919360190776',
+            key2: waRecipients[1] ? waRecipients[1].callmebotKey : ''
+          });
+          cloudAutoWaCount = waRecipients.filter((r) => r.callmebotKey).length;
+        } catch (err) {}
+      }
+      if (!isTeamServer) {
+        showToast('Cloud Auto-WhatsApp keys saved! Inimel automatic-a 9500001755 & 9360190776-ku pogum ✅', 'success');
+        return;
+      }
       try {
-        const waRecipients = readTeamWaRecipients();
         const res = await apiFetch('/api/team/settings', {
           method: 'PUT',
           body: JSON.stringify({
@@ -3250,6 +3277,26 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
       const waRecipients = readTeamWaRecipients();
       if (!waRecipients.some((r) => r.phone && r.callmebotKey)) {
         showToast('9500001755 / 9360190776 API key podunga!', 'warn');
+        return;
+      }
+      if (!isTeamServer && cloudSyncUrl) {
+        try {
+          const res = await cloudPost({
+            action: 'test_wa',
+            phone1: waRecipients[0] ? waRecipients[0].phone : '919500001755',
+            key1: waRecipients[0] ? waRecipients[0].callmebotKey : '',
+            phone2: waRecipients[1] ? waRecipients[1].phone : '919360190776',
+            key2: waRecipients[1] ? waRecipients[1].callmebotKey : ''
+          });
+          if (res && res.ok) {
+            cloudAutoWaCount = waRecipients.filter((r) => r.callmebotKey).length;
+            showToast('✅ Auto-WhatsApp test message sent to 9500001755 & 9360190776!', 'success', 7000);
+          } else {
+            showToast('Cloud test triggered — check both WhatsApp phones! (Make sure Code.gs New Version deployed)', 'warn', 7000);
+          }
+        } catch (err) {
+          showToast(`Cloud WA test error: ${err.message}`, 'error', 7000);
+        }
         return;
       }
       try {

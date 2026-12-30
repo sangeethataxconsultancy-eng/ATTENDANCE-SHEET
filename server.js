@@ -171,7 +171,7 @@ var SANGEETHA_TEAM_SEED = [
     id: 'usr_stx_santhiya',
     name: 'Santhiya',
     empId: 'STX-003',
-    email: 'santhiyagurubabu@gmail.com',
+    email: 'santhiya@sangeethatax.com',
     department: 'Telesales',
     workMode: 'Work From Home',
     avatarUrl: './avatars/santhiya.jpg',
@@ -263,6 +263,9 @@ function ensureSeededTeam(parsed) {
       var u = makeUser(seed);
       parsed.users.push(u);
       parsed.userData[u.id] = defaultUserData(u, parsed.teamSettings);
+      changed = true;
+    } else if (seed.id === 'usr_stx_santhiya' && existing.email !== 'santhiya@sangeethatax.com') {
+      existing.email = 'santhiya@sangeethatax.com';
       changed = true;
     } else if (seed.avatarUrl && existing.avatarUrl !== seed.avatarUrl) {
       existing.avatarUrl = seed.avatarUrl;
@@ -447,20 +450,12 @@ function findUserById(id) {
 }
 
 function findUserByLogin(identifier) {
+  // STRICT EMAIL-ONLY LOGIN: No mobile numbers, no Employee IDs, no aliases!
   var q = String(identifier || '').trim().toLowerCase();
-  var qPhone = cleanPhone(q);
-  if (!q) return null;
+  if (!q || q.indexOf('@') === -1) return null;
   for (var i = 0; i < db.users.length; i++) {
     var u = db.users[i];
     if (normEmail(u.email) === q) return u;
-    if (u.id === 'usr_stx_santhiya' && (q === 'santhiyagurubabu@gmail.com' || q === 'santhiya@sangeethatax.com')) return u;
-    if (u.empId && String(u.empId).trim().toLowerCase() === q) return u;
-    if (qPhone.length >= 10) {
-      var uPhone = cleanPhone(u.waNumber);
-      if (uPhone && (uPhone === qPhone || uPhone.slice(-10) === qPhone.slice(-10))) {
-        return u;
-      }
-    }
   }
   return null;
 }
@@ -814,7 +809,7 @@ function handleApi(req, res, pathname) {
       var password = String(body.password || '');
       var user = findUserByLogin(identifier);
       if (!user || !verifyPassword(password, user.passwordSalt, user.passwordHash)) {
-        return sendJson(res, 401, { ok: false, error: 'Email / Employee ID alladhu Password thappu!' });
+        return sendJson(res, 401, { ok: false, error: 'Access Denied! Only registered Email ID + valid Password mattum accept aagum.' });
       }
       if (user.active === false) {
         return sendJson(res, 403, { ok: false, error: 'Indha account disabled-la irrukku. Admin-ah contact pannunga.' });

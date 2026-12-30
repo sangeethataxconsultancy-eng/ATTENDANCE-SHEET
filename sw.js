@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sangeethatax-v20';
+const CACHE_NAME = 'sangeethatax-v21';
 const ASSETS = [
   './',
   './index.html',

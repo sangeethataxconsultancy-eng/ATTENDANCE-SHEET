@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20" />
+  <link rel="stylesheet" href="./styles.css?v=21" />
 </head>
 <body>
   <div class="auth-screen" id="authScreen">
@@ -34,8 +34,8 @@
       <!-- Login Form -->
       <form id="loginForm" class="form-grid" style="grid-template-columns:1fr;">
         <div class="form-group">
-          <label for="loginIdentifier">Email / Employee ID / Phone Number</label>
-          <input type="text" id="loginIdentifier" placeholder="e.g., 9500001755 or sakthi@sangeethatax.com" required autocomplete="username" />
+          <label for="loginIdentifier">Authorized Email ID</label>
+          <input type="email" id="loginIdentifier" placeholder="e.g., sakthi@sangeethatax.com" required autocomplete="username" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
@@ -76,9 +76,9 @@
       </form>
 
       <div class="auth-hint-box" id="authHintBox">
-        <strong>👑 SangeethaTax Admin (CEO):</strong><br/>
-        Sakthi P: <code>9500001755</code> / <code>sakthi123</code><br/>
-        <span style="opacity:0.85;">Email / Emp ID / Phone number edhuvum pottu login pannalam. Staff accounts pre-created!</span>
+        <strong>🔒 Authorized Email Login Only:</strong><br/>
+        Only registered SangeethaTax Email IDs &amp; Admin-added member emails mattum accept aagum.<br/>
+        <span style="opacity:0.85;">Mobile numbers / Employee IDs / unauthorized emails -> Access Denied.</span>
       </div>
     </div>
   </div>
@@ -1196,7 +1196,7 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="./avatars-data.js?v=20"></script>
-  <script src="./app.js?v=20"></script>
+  <script src="./avatars-data.js?v=21"></script>
+  <script src="./app.js?v=21"></script>
 </body>
 </html>

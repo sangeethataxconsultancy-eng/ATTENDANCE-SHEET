@@ -50,7 +50,6 @@
       name: 'Santhiya',
       empId: 'STX-003',
       email: 'santhiya@sangeethatax.com',
-      altEmails: ['santhiyagurubabu@gmail.com'],
       department: 'Telesales',
       workMode: 'Work From Home',
       avatarUrl: './avatars/santhiya.jpg',
@@ -94,15 +93,12 @@
   }
 
   function findDirectoryUser(identifier) {
+    // STRICT EMAIL-ONLY LOGIN: No mobile numbers, no Employee IDs, no aliases!
     const q = String(identifier || '').trim().toLowerCase();
-    const qPhone = cleanPhone(q);
-    if (!q) return null;
+    if (!q || !q.includes('@')) return null;
     const all = getAllAuthorizedMembers();
     for (const u of all) {
-      if (u.email && u.email.toLowerCase() === q) return { ...u };
-      if (Array.isArray(u.altEmails) && u.altEmails.some((ae) => ae.toLowerCase() === q)) return { ...u };
-      if (u.empId && u.empId.toLowerCase() === q) return { ...u };
-      if (qPhone.length >= 10 && u.waNumber && cleanPhone(u.waNumber).slice(-10) === qPhone.slice(-10)) {
+      if (u.email && String(u.email).trim().toLowerCase() === q) {
         return { ...u };
       }
     }
@@ -666,8 +662,8 @@
     if (!allowSignup) switchAuthTab('login');
     if (!isTeamServer) {
       document.getElementById('authHintBox').innerHTML =
-        '<strong>👑 SangeethaTax Attendance Login:</strong><br/>' +
-        'Phone / Email / Emp ID podu login pannalam (e.g., <code>9500001755</code>, <code>9360190776</code>, <code>9884938823</code>, <code>9344931755</code>).';
+        '<strong>🔒 Authorized Email Login Only:</strong><br/>' +
+        'Only registered <code>@sangeethatax.com</code> / Admin-added Email IDs mattum accept aagum.';
     }
   }
 
@@ -708,7 +704,7 @@
       }
 
       if (!matched) {
-        showAuthError('❌ Access Denied! Indha Email ID / Number authorize aagala. Only SangeethaTax team accounts & Admin add panna members mattum login panna mudiyum.');
+        showAuthError('❌ Access Denied! Only registered Email IDs mattum accept aagum (no mobile numbers / Employee ID). Admin account add panna aprm login pannalam.');
         return;
       }
 
@@ -3551,8 +3547,8 @@ Unga attendance notification setup correct-a work aagudhu! 🎉`
     } else if (!isTeamServer && localStorage.getItem(LOCAL_USER_KEY)) {
       try {
         const savedUser = JSON.parse(localStorage.getItem(LOCAL_USER_KEY));
-        // Strictly reject stale unauthorized cached sessions!
-        const verified = findDirectoryUser(savedUser.email || savedUser.empId || savedUser.waNumber);
+        // Strictly reject stale unauthorized cached sessions (email-only check!)
+        const verified = findDirectoryUser(savedUser.email);
         if (!verified || verified.active === false) {
           localStorage.removeItem(LOCAL_USER_KEY);
           localStorage.removeItem('userName');
